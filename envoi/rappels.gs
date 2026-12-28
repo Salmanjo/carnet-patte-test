@@ -108,33 +108,35 @@ function vapidJwt_(aud, priveeB64) {
   return msg + '.' + Utilities.base64EncodeWebSafe(sig).replace(/=+$/, '');
 }
 
+// nombres entiers géants (BigInt) écrits sans la notation 123n, que l'éditeur Apps Script refuse
+const _0 = BigInt(0), _1 = BigInt(1), _2 = BigInt(2), _3 = BigInt(3), _4 = BigInt(4), _8 = BigInt(8), _255 = BigInt(255);
 // --- courbe P-256, en BigInt (moteur V8 d'Apps Script) ---
 const P256 = {
-  p: 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn,
-  a: 0xffffffff00000001000000000000000000000000fffffffffffffffffffffffcn,
-  n: 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,
-  gx: 0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,
-  gy: 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  a: BigInt('0xffffffff00000001000000000000000000000000fffffffffffffffffffffffc'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  gx: BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+  gy: BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')
 };
-function mod_(a, m) { const r = a % m; return r >= 0n ? r : r + m; }
-function inv_(a, m) { let [x0, x1, r0, r1] = [0n, 1n, m, mod_(a, m)]; while (r1) { const q = r0 / r1; [x0, x1] = [x1, x0 - q * x1]; [r0, r1] = [r1, r0 - q * r1]; } return mod_(x0, m); }
+function mod_(a, m) { const r = a % m; return r >= _0 ? r : r + m; }
+function inv_(a, m) { let [x0, x1, r0, r1] = [_0, _1, m, mod_(a, m)]; while (r1) { const q = r0 / r1; [x0, x1] = [x1, x0 - q * x1]; [r0, r1] = [r1, r0 - q * r1]; } return mod_(x0, m); }
 // coordonnées jacobiennes : [X, Y, Z]
-function dbl_(P) { const p = P256.p; const [X, Y, Z] = P; if (!Y) return [0n, 1n, 0n];
-  const YY = Y * Y % p, S = 4n * X * YY % p, ZZ = Z * Z % p, M = mod_(3n * (X - ZZ) * (X + ZZ), p);
-  const X3 = mod_(M * M - 2n * S, p); return [X3, mod_(M * (S - X3) - 8n * YY * YY, p), 2n * Y * Z % p]; }
+function dbl_(P) { const p = P256.p; const [X, Y, Z] = P; if (!Y) return [_0, _1, _0];
+  const YY = Y * Y % p, S = _4 * X * YY % p, ZZ = Z * Z % p, M = mod_(_3 * (X - ZZ) * (X + ZZ), p);
+  const X3 = mod_(M * M - _2 * S, p); return [X3, mod_(M * (S - X3) - _8 * YY * YY, p), _2 * Y * Z % p]; }
 function add_(P, Q) { const p = P256.p; if (!P[2]) return Q; if (!Q[2]) return P;
   const Z1Z1 = P[2] * P[2] % p, Z2Z2 = Q[2] * Q[2] % p, U1 = P[0] * Z2Z2 % p, U2 = Q[0] * Z1Z1 % p;
   const S1 = P[1] * Q[2] % p * Z2Z2 % p, S2 = Q[1] * P[2] % p * Z1Z1 % p;
-  if (U1 === U2) return S1 === S2 ? dbl_(P) : [0n, 1n, 0n];
+  if (U1 === U2) return S1 === S2 ? dbl_(P) : [_0, _1, _0];
   const H = mod_(U2 - U1, p), R = mod_(S2 - S1, p), HH = H * H % p, HHH = H * HH % p, V = U1 * HH % p;
-  const X3 = mod_(R * R - HHH - 2n * V, p); return [X3, mod_(R * (V - X3) - S1 * HHH, p), P[2] * Q[2] % p * H % p]; }
-function mul_(k, P) { let R = [0n, 1n, 0n]; for (let i = BigInt(k.toString(2).length) - 1n; i >= 0n; i--) { R = dbl_(R); if ((k >> i) & 1n) R = add_(R, P); } return R; }
+  const X3 = mod_(R * R - HHH - _2 * V, p); return [X3, mod_(R * (V - X3) - S1 * HHH, p), P[2] * Q[2] % p * H % p]; }
+function mul_(k, P) { let R = [_0, _1, _0]; for (let i = BigInt(k.toString(2).length) - _1; i >= _0; i--) { R = dbl_(R); if ((k >> i) & _1) R = add_(R, P); } return R; }
 function affine_(P) { const p = P256.p, zi = inv_(P[2], p), zi2 = zi * zi % p; return [P[0] * zi2 % p, P[1] * zi2 % p * zi % p]; }
-const G_ = () => [P256.gx, P256.gy, 1n];
+const G_ = () => [P256.gx, P256.gy, _1];
 
 function octets_(a) { return a.map(b => b & 255); }
-function versBig_(o) { return o.reduce((r, b) => (r << 8n) | BigInt(b & 255), 0n); }
-function versOctets_(x, n) { const o = []; for (let i = 0; i < n; i++) { o.unshift(Number(x & 255n)); x >>= 8n; } return o; }
+function versBig_(o) { return o.reduce((r, b) => (r << _8) | BigInt(b & 255), _0); }
+function versOctets_(x, n) { const o = []; for (let i = 0; i < n; i++) { o.unshift(Number(x & _255)); x >>= _8; } return o; }
 function b64dec_(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return octets_(Utilities.base64Decode(s)); }
 const signe_ = o => o.map(b => b > 127 ? b - 256 : b);   // Apps Script attend des octets signés
 function hmac_(cle, donnees) { return octets_(Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, signe_(donnees), signe_(cle))); }
@@ -156,7 +158,7 @@ function p256Signer_(h, dOct) {
   K = hmac_(K, [...V, 1, ...x, ...h1]); V = hmac_(K, V);
   for (;;) {
     V = hmac_(K, V); const k = versBig_(V);
-    if (k > 0n && k < n) {
+    if (k > _0 && k < n) {
       const r = mod_(affine_(mul_(k, G_()))[0], n);
       const s = mod_(inv_(k, n) * (z + r * d), n);
       if (r && s) return signe_([...versOctets_(r, 32), ...versOctets_(s, 32)]);
