@@ -1706,7 +1706,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   // 2) si RAPPELS_URL est rempli, le téléphone s'abonne au script Google (Apps Script) qui envoie
   //    chaque jour à 10 h une notification vide quand une date tombe à J-30, J-7, J ou J+7 :
   //    le service worker écrit alors le texte avec les données du téléphone. Le script ne reçoit que des dates.
-  const RAPPELS_URL = '';   // URL « /exec » du déploiement Apps Script (pas secrète)
+  const RAPPELS_URL = 'https://script.google.com/macros/s/AKfycbxr7qGnY7vAwP4g1C7GplPU4MbRXo1i-ZRCH1P-c-ZPuTRVRWrrbHNKZI4WYnpHsoNQ/exec';   // URL « /exec » du déploiement Apps Script (pas secrète)
   const notifOk = () => 'Notification' in window && !inClaude();
   const pushOk = () => !!RAPPELS_URL && 'PushManager' in window && 'serviceWorker' in navigator && !inClaude();
   const stageOf = n => n <= -7 ? (n >= -30 ? 'J+7' : null) : n < 0 ? null : n === 0 ? 'J' : n <= 7 ? 'J-7' : n <= 30 ? 'J-30' : null;
