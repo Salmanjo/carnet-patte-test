@@ -44,6 +44,7 @@ function doGet() { return json_({ cle: PropertiesService.getScriptProperties().g
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents || '{}');
+    if (q.action === 'retour') return json_(retour_(q));
     const ep = String(q.endpoint || '');
     if (!/^https:\/\/[a-z0-9.-]+(\.google\.com|\.googleapis\.com|\.push\.apple\.com|\.mozilla\.com|\.mozaws\.net|\.windows\.com)\//i.test(ep) || ep.length > 1000) return json_({ ok: false, erreur: 'adresse' });
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -59,6 +60,17 @@ function doPost(e) {
       return json_({ ok: true });
     } finally { lock.releaseLock(); }
   } catch (err) { return json_({ ok: false, erreur: String(err) }); }
+}
+
+// Avis des testeurs, dans l'onglet « Retours » de la même feuille
+function retour_(q) {
+  const texte = String(q.texte || '').trim().slice(0, 4000); if (!texte) return { ok: false };
+  const ss = feuille_().getParent(); let sh = ss.getSheetByName('Retours');
+  if (!sh) { sh = ss.insertSheet('Retours'); sh.appendRow(['date', 'sujet', 'avis', 'prénom', 'palette', 'appareil']); sh.setFrozenRows(1); }
+  if (sh.getLastRow() > 5000) return { ok: false, erreur: 'complet' };
+  const t = v => { v = String(v || '').slice(0, 200); return /^[=+\-@]/.test(v) ? "'" + v : v; };   // pas de formule injectée
+  sh.appendRow([new Date(), t(q.sujet), /^[=+\-@]/.test(texte) ? "'" + texte : texte, t(q.prenom), t(q.palette), t(q.appareil)]);
+  return { ok: true };
 }
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
