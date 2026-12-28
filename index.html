@@ -9,6 +9,7 @@
 /* Palettes Sanzo Wada : a = 1-203 « Crème et cannelle » (par défaut), b = 2-125 « Cannelle et armoise ».
    Teintes du livre gardées, luminosité ajustée pour le contraste (texte 4,5:1, boutons 3:1). */
 :root{
+  --band:#555832; --band-ink:#FFF3C4;
   --ground:#FFF3C4; --surface:#FFFBEA; --sunk:#FBE8A6; --line:#E6D48E;
   --ink:#2E301A; --ink-2:#4E5030; --ink-3:#66674A;
   --accent:#8E4A33; --accent-ink:#FFFFFF; --accent-soft:#F8DCCF; --fill:#EEA78C;
@@ -24,6 +25,7 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
+    --band:#2C2D1D; --band-ink:#FFEFAE;
     --ground:#1F2012; --surface:#2C2D1D; --sunk:#26271A; --line:#45462E;
     --ink:#FFEFAE; --ink-2:#D8CC94; --ink-3:#A9A27A;
     --accent:#EEA78C; --accent-ink:#1F2012; --accent-soft:#4A3528; --fill:#EEA78C;
@@ -34,6 +36,7 @@
   }
 }
 :root[data-theme="dark"]{
+  --band:#2C2D1D; --band-ink:#FFEFAE;
   --ground:#1F2012; --surface:#2C2D1D; --sunk:#26271A; --line:#45462E;
   --ink:#FFEFAE; --ink-2:#D8CC94; --ink-3:#A9A27A;
   --accent:#EEA78C; --accent-ink:#1F2012; --accent-soft:#4A3528; --fill:#EEA78C;
@@ -42,26 +45,21 @@
   --shadow:0 1px 0 rgba(0,0,0,.3),0 8px 24px -10px rgba(0,0,0,.6);
   color-scheme:dark;
 }
-:root[data-pal="b"]{
-  --ground:#FBEEE3; --surface:#FFF9F3; --sunk:#F3E0CE; --line:#DCC8B5;
-  --ink:#111314; --ink-2:#3F3A34; --ink-3:#5F5850;
-  --accent:#7A5634; --accent-ink:#FFFFFF; --accent-soft:#F6D9BF; --fill:#EEB480;
-  --prim:#3E5F5C; --prim-ink:#FFFFFF; --hardc:#111314;
-}
-@media (prefers-color-scheme:dark){
-  :root[data-pal="b"]:not([data-theme="light"]){
-    --ground:#111314; --surface:#1E2121; --sunk:#181A1B; --line:#353836;
-    --ink:#F4DCC3; --ink-2:#CDB8A2; --ink-3:#9B8775;
-    --accent:#EEB480; --accent-ink:#111314; --accent-soft:#2E3A39; --fill:#EEB480;
-    --prim:#EEB480; --prim-ink:#111314; --hardc:#000000;
-  }
-}
-:root[data-pal="b"][data-theme="dark"]{
-  --ground:#111314; --surface:#1E2121; --sunk:#181A1B; --line:#353836;
-  --ink:#F4DCC3; --ink-2:#CDB8A2; --ink-3:#9B8775;
-  --accent:#EEB480; --accent-ink:#111314; --accent-soft:#2E3A39; --fill:#EEB480;
-  --prim:#EEB480; --prim-ink:#111314; --hardc:#000000;
-}
+:root[data-pal="b"]{--band:#709390; --band-ink:#111314; --ground:#FBEEE3; --surface:#FFF9F3; --sunk:#F3E0CE; --line:#DCC8B5; --ink:#111314; --ink-2:#3F3A34; --ink-3:#5F5850; --accent:#7A5634; --accent-ink:#FFFFFF; --accent-soft:#F6D9BF; --fill:#EEB480; --prim:#3E5F5C; --prim-ink:#FFFFFF; --hardc:#111314;}
+@media (prefers-color-scheme:dark){:root[data-pal="b"]:not([data-theme="light"]){--band:#1E2121; --band-ink:#F4DCC3; --ground:#111314; --surface:#1E2121; --sunk:#181A1B; --line:#353836; --ink:#F4DCC3; --ink-2:#CDB8A2; --ink-3:#9B8775; --accent:#EEB480; --accent-ink:#111314; --accent-soft:#2E3A39; --fill:#EEB480; --prim:#EEB480; --prim-ink:#111314; --hardc:#000000;}}
+:root[data-pal="b"][data-theme="dark"]{--band:#1E2121; --band-ink:#F4DCC3; --ground:#111314; --surface:#1E2121; --sunk:#181A1B; --line:#353836; --ink:#F4DCC3; --ink-2:#CDB8A2; --ink-3:#9B8775; --accent:#EEB480; --accent-ink:#111314; --accent-soft:#2E3A39; --fill:#EEB480; --prim:#EEB480; --prim-ink:#111314; --hardc:#000000;}
+:root[data-pal="c"]{--band:#064F6E; --band-ink:#F7F0CF; --ground:#F7F0CF; --surface:#FFFBEA; --sunk:#EFE4B4; --line:#DDD09A; --ink:#0B2633; --ink-2:#24485A; --ink-3:#4C6470; --accent:#8F5200; --accent-ink:#FFFFFF; --accent-soft:#FCE1B8; --fill:#F99D1B; --prim:#064F6E; --prim-ink:#FFFFFF; --hardc:#0B2633;}
+@media (prefers-color-scheme:dark){:root[data-pal="c"]:not([data-theme="light"]){--band:#0B3243; --band-ink:#F5ECC2; --ground:#062431; --surface:#0B3243; --sunk:#082B3A; --line:#1E4A5E; --ink:#F5ECC2; --ink-2:#D2CBA5; --ink-3:#A9AE9A; --accent:#F99D1B; --accent-ink:#062431; --accent-soft:#3A3115; --fill:#F99D1B; --prim:#F99D1B; --prim-ink:#062431; --hardc:#000000;}}
+:root[data-pal="c"][data-theme="dark"]{--band:#0B3243; --band-ink:#F5ECC2; --ground:#062431; --surface:#0B3243; --sunk:#082B3A; --line:#1E4A5E; --ink:#F5ECC2; --ink-2:#D2CBA5; --ink-3:#A9AE9A; --accent:#F99D1B; --accent-ink:#062431; --accent-soft:#3A3115; --fill:#F99D1B; --prim:#F99D1B; --prim-ink:#062431; --hardc:#000000;}
+:root[data-pal="d"]{--band:#A7D4E4; --band-ink:#051230; --ground:#FDF3D3; --surface:#FFFBEE; --sunk:#F7E6AE; --line:#E5D39A; --ink:#051230; --ink-2:#2E3A5A; --ink-3:#57607A; --accent:#A63E35; --accent-ink:#FFFFFF; --accent-soft:#DCEEF5; --fill:#F58E84; --prim:#051230; --prim-ink:#FBE6A0; --hardc:#051230;}
+@media (prefers-color-scheme:dark){:root[data-pal="d"]:not([data-theme="light"]){--band:#0F1D40; --band-ink:#FBE6A0; --ground:#051230; --surface:#0F1D40; --sunk:#0A1736; --line:#253358; --ink:#FBE6A0; --ink-2:#D9C98F; --ink-3:#A6A08A; --accent:#F58E84; --accent-ink:#051230; --accent-soft:#1B3358; --fill:#F58E84; --prim:#F58E84; --prim-ink:#051230; --hardc:#000000;}}
+:root[data-pal="d"][data-theme="dark"]{--band:#0F1D40; --band-ink:#FBE6A0; --ground:#051230; --surface:#0F1D40; --sunk:#0A1736; --line:#253358; --ink:#FBE6A0; --ink-2:#D9C98F; --ink-3:#A6A08A; --accent:#F58E84; --accent-ink:#051230; --accent-soft:#1B3358; --fill:#F58E84; --prim:#F58E84; --prim-ink:#051230; --hardc:#000000;}
+:root[data-pal="e"]{--band:#B5B1D8; --band-ink:#14244D; --ground:#F3E6C9; --surface:#FCF6EA; --sunk:#EADBB8; --line:#D8C8A2; --ink:#14244D; --ink-2:#33416A; --ink-3:#565E7D; --accent:#1C4286; --accent-ink:#FFFFFF; --accent-soft:#E2E0F3; --fill:#B5B1D8; --prim:#1C4286; --prim-ink:#FFFFFF; --hardc:#14244D;}
+@media (prefers-color-scheme:dark){:root[data-pal="e"]:not([data-theme="light"]){--band:#1A2450; --band-ink:#EBD3A2; --ground:#10183A; --surface:#1A2450; --sunk:#141D44; --line:#2E3A6A; --ink:#EBD3A2; --ink-2:#D3C3A3; --ink-3:#A9A6C0; --accent:#B5B1D8; --accent-ink:#10183A; --accent-soft:#2C2F5E; --fill:#B5B1D8; --prim:#EBD3A2; --prim-ink:#10183A; --hardc:#000000;}}
+:root[data-pal="e"][data-theme="dark"]{--band:#1A2450; --band-ink:#EBD3A2; --ground:#10183A; --surface:#1A2450; --sunk:#141D44; --line:#2E3A6A; --ink:#EBD3A2; --ink-2:#D3C3A3; --ink-3:#A9A6C0; --accent:#B5B1D8; --accent-ink:#10183A; --accent-soft:#2C2F5E; --fill:#B5B1D8; --prim:#EBD3A2; --prim-ink:#10183A; --hardc:#000000;}
+:root[data-pal="f"]{--band:#F48067; --band-ink:#111314; --ground:#E6F0F2; --surface:#F8FBFB; --sunk:#D6E6EA; --line:#B9D0D6; --ink:#111314; --ink-2:#2F3638; --ink-3:#4E585B; --accent:#B03D28; --accent-ink:#FFFFFF; --accent-soft:#FDDAD2; --fill:#F48067; --prim:#111314; --prim-ink:#FFFFFF; --hardc:#111314;}
+@media (prefers-color-scheme:dark){:root[data-pal="f"]:not([data-theme="light"]){--band:#1C2022; --band-ink:#E3EEF1; --ground:#111314; --surface:#1C2022; --sunk:#171A1B; --line:#303638; --ink:#E3EEF1; --ink-2:#B8CCD2; --ink-3:#8FA3A9; --accent:#F48067; --accent-ink:#111314; --accent-soft:#233A40; --fill:#F48067; --prim:#A5C8D1; --prim-ink:#111314; --hardc:#000000;}}
+:root[data-pal="f"][data-theme="dark"]{--band:#1C2022; --band-ink:#E3EEF1; --ground:#111314; --surface:#1C2022; --sunk:#171A1B; --line:#303638; --ink:#E3EEF1; --ink-2:#B8CCD2; --ink-3:#8FA3A9; --accent:#F48067; --accent-ink:#111314; --accent-soft:#233A40; --fill:#F48067; --prim:#A5C8D1; --prim-ink:#111314; --hardc:#000000;}
 
 *{box-sizing:border-box}
 html,body{background:var(--ground)}
@@ -373,6 +371,23 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
 .pal .seg button{font-size:14px}
 @media (pointer:coarse){.lchip{min-height:44px}}
 @media (max-width:400px){.brand h1{font-size:19px;gap:6px}.brand .example{margin-left:4px}.urgbtn{padding:6px 10px}}
+.palgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.palbtn{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;min-height:48px}
+.palbtn[aria-pressed="true"]{border-color:var(--ink);box-shadow:2px 2px 0 var(--hardc)}
+.palbtn .sw{display:flex;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.25);border-radius:3px;overflow:hidden}
+.palbtn .sw i{width:14px;height:28px}
+.palbtn .t{display:block;font-weight:700;font-size:14px;line-height:1.2}
+.palbtn .s{display:block;font-size:12.5px;color:var(--ink-3)}
+/* bandeau de couleur pleine largeur en haut */
+.top{background:var(--band);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax);padding-bottom:12px;margin-bottom:6px}
+.brand h1,.sync{color:var(--band-ink)}
+.brand h1 svg{color:var(--band-ink)}
+.sync::before{box-shadow:0 0 0 1.5px var(--band-ink)}
+.top .tabs{background:color-mix(in srgb,var(--band-ink) 14%,transparent)}
+.top .tab{color:var(--band-ink)}
+.top .tab[aria-selected="true"]{color:var(--ink);background:var(--surface)}
+.top .addchip{color:var(--band-ink);border-color:var(--band-ink)}
+.top .example{background:var(--fill);color:#111314}
 </style>
 
 <div class="wrap">
@@ -1748,7 +1763,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     return `<div class="card notif"><div class="sechead"><h3>Rappels sur ce téléphone</h3>${btn}</div><div class="hint" style="margin-top:6px">${state}</div></div>`;
   }
 
-  const PALS = [['a', 'Crème et cannelle'], ['b', 'Cannelle et armoise']];
+  const PALS = [['a', 'Crème et cannelle', '1-203', ['#FFF3C4', '#EEA78C', '#555832']], ['b', 'Cannelle et armoise', '2-125', ['#FBEEE3', '#EEB480', '#3E5F5C']], ['c', 'Soufre et bleu canard', '1-151', ['#F7F0CF', '#F99D1B', '#064F6E']], ['d', 'Corail et indigo', '2-214', ['#FDF3D3', '#F58E84', '#051230']], ['e', 'Lavande et bleu de Lyon', '2-19', ['#F3E6C9', '#B5B1D8', '#1C4286']], ['f', 'Pamplemousse et glacier', '2-186', ['#E6F0F2', '#F48067', '#111314']]];
   const curPal = () => lsGet(LS + '-pal') || 'a';
   const applyPal = () => { document.documentElement.dataset.pal = curPal(); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim() || '#FFF3C4'; };
   applyPal();
@@ -2081,8 +2096,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       ${tot12 ? `<div class="card"><div class="sechead" style="margin-bottom:8px"><h3>Dépenses du foyer</h3><span class="big mono">${eur(tot12)}</span></div>
         <div class="hint">sur 12 mois · ${S.pets.map(p => esc(p.name) + ' ' + eur(allExp.filter(x => x.pet.id === p.id && x.date >= iso(y12)).reduce((s, x) => s + x.amount, 0))).join(' · ')}</div></div>` : ''}
       ${notifCard()}
-      <div class="card pal"><div class="sechead"><h3>Couleurs à tester</h3><div class="seg">${PALS.map(([k, n]) => `<button data-pal="${k}" aria-pressed="${curPal() === k}">${n}</button>`).join('')}</div></div>
-        <div class="hint" style="margin-top:6px">Deux palettes tirées des combinaisons de Sanzo Wada (1-203 et 2-125). Dis-nous laquelle tu préfères.</div></div>
+      <div class="card pal"><div class="sechead"><h3>Couleurs à tester</h3></div>
+        <div class="palgrid">${PALS.map(([k, n, w, sw]) => `<button class="palbtn" data-pal="${k}" aria-pressed="${curPal() === k}"><span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span><span><span class="t">${n}</span><span class="s">Wada ${w}</span></span></button>`).join('')}</div>
+        <div class="hint" style="margin-top:8px">Six palettes tirées des combinaisons de Sanzo Wada. Touche-en une pour l’essayer partout dans l’app, en clair comme en sombre.</div></div>
       <div class="actions">
         <button class="btn" data-act="agenda">Rappels</button>
         <button class="btn" data-tab="carte">Lieux</button>
