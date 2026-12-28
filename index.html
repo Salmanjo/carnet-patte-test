@@ -1,0 +1,2233 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Carnet Patte, app de test</title><meta name="claude:search" content="Carnet de santé pour chiens, chats et autres animaux, en français, version de test. On y note les vaccins avec leurs rappels calculés par valence, les soins, le vétérinaire, les dépenses, et on trouve les parcs à chiens, balades et animaleries autour de soi. Avatars en pixel art, couleurs crème et cannelle."></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#FFF3C4"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Carnet Patte">
+<style>
+/* Palettes Sanzo Wada : a = 1-203 « Crème et cannelle » (par défaut), b = 2-125 « Cannelle et armoise ».
+   Teintes du livre gardées, luminosité ajustée pour le contraste (texte 4,5:1, boutons 3:1). */
+:root{
+  --ground:#FFF3C4; --surface:#FFFBEA; --sunk:#FBE8A6; --line:#E6D48E;
+  --ink:#2E301A; --ink-2:#4E5030; --ink-3:#66674A;
+  --accent:#8E4A33; --accent-ink:#FFFFFF; --accent-soft:#F8DCCF; --fill:#EEA78C;
+  --prim:#555832; --prim-ink:#FFF3C4; --hardc:#2E301A;
+  --ok:#2E7D4F; --ok-soft:#DCEFD9;
+  --warn:#8F5A00; --warn-soft:#FFE0A3;
+  --bad:#B3261E; --bad-soft:#F9D3CC;
+  --shadow:0 1px 0 rgba(46,48,26,.08),0 6px 18px -10px rgba(46,48,26,.35);
+  --display:"Pixelify Sans",ui-monospace,monospace;
+  --body:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#1F2012; --surface:#2C2D1D; --sunk:#26271A; --line:#45462E;
+    --ink:#FFEFAE; --ink-2:#D8CC94; --ink-3:#A9A27A;
+    --accent:#EEA78C; --accent-ink:#1F2012; --accent-soft:#4A3528; --fill:#EEA78C;
+    --prim:#EEA78C; --prim-ink:#1F2012; --hardc:#000000;
+    --ok:#7FD39B; --ok-soft:#1E3322; --warn:#F2BC57; --warn-soft:#3A2D10; --bad:#FF8F7E; --bad-soft:#41201B;
+    --shadow:0 1px 0 rgba(0,0,0,.3),0 8px 24px -10px rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#1F2012; --surface:#2C2D1D; --sunk:#26271A; --line:#45462E;
+  --ink:#FFEFAE; --ink-2:#D8CC94; --ink-3:#A9A27A;
+  --accent:#EEA78C; --accent-ink:#1F2012; --accent-soft:#4A3528; --fill:#EEA78C;
+  --prim:#EEA78C; --prim-ink:#1F2012; --hardc:#000000;
+  --ok:#7FD39B; --ok-soft:#1E3322; --warn:#F2BC57; --warn-soft:#3A2D10; --bad:#FF8F7E; --bad-soft:#41201B;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 8px 24px -10px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+:root[data-pal="b"]{
+  --ground:#FBEEE3; --surface:#FFF9F3; --sunk:#F3E0CE; --line:#DCC8B5;
+  --ink:#111314; --ink-2:#3F3A34; --ink-3:#5F5850;
+  --accent:#7A5634; --accent-ink:#FFFFFF; --accent-soft:#F6D9BF; --fill:#EEB480;
+  --prim:#3E5F5C; --prim-ink:#FFFFFF; --hardc:#111314;
+}
+@media (prefers-color-scheme:dark){
+  :root[data-pal="b"]:not([data-theme="light"]){
+    --ground:#111314; --surface:#1E2121; --sunk:#181A1B; --line:#353836;
+    --ink:#F4DCC3; --ink-2:#CDB8A2; --ink-3:#9B8775;
+    --accent:#EEB480; --accent-ink:#111314; --accent-soft:#2E3A39; --fill:#EEB480;
+    --prim:#EEB480; --prim-ink:#111314; --hardc:#000000;
+  }
+}
+:root[data-pal="b"][data-theme="dark"]{
+  --ground:#111314; --surface:#1E2121; --sunk:#181A1B; --line:#353836;
+  --ink:#F4DCC3; --ink-2:#CDB8A2; --ink-3:#9B8775;
+  --accent:#EEB480; --accent-ink:#111314; --accent-soft:#2E3A39; --fill:#EEB480;
+  --prim:#EEB480; --prim-ink:#111314; --hardc:#000000;
+}
+
+*{box-sizing:border-box}
+html,body{background:var(--ground)}
+body{color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;padding-inline:16px;padding-block:0 48px}
+.wrap{max-width:880px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+::selection{background:var(--accent-soft);color:var(--ink)}
+input,textarea,select{caret-color:var(--accent);accent-color:var(--accent)}
+::placeholder{color:var(--ink-3);opacity:1}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.label{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--ground);padding-block:14px 10px;display:flex;flex-direction:column;gap:12px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand h1{font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand h1 svg{color:var(--accent)}
+.brandr{display:flex;align-items:center;gap:10px;min-width:0}
+.urgbtn{flex:none;border:0;background:var(--bad-soft);color:var(--bad);font-weight:700;padding:6px 14px;border-radius:999px;cursor:pointer}
+.urgbtn:hover{background:var(--bad);color:var(--surface)}
+.sync{font-size:12px;color:var(--ink-3);display:block;position:relative;padding-left:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sync::before{content:"";position:absolute;left:0;top:50%;margin-top:-3.5px;width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+@media (max-width:440px){.sync{width:7px;padding-left:7px;color:transparent}}
+.sync.ok::before{background:var(--ok)}
+.sync.pending::before{background:var(--warn)}
+.sync.off::before{background:var(--bad)}
+.ic.doc{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--sunk);color:var(--ink-2);font-size:10px;font-weight:700;letter-spacing:.04em;flex:none}
+.qrtxt{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;overflow-x:auto}
+.pets{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.pets::-webkit-scrollbar{display:none}
+.petchip{flex:none;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
+.petchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.petchip .av{width:28px;height:28px;font-size:13px}
+.addchip{flex:none;padding:6px 14px;border-radius:999px;border:1px dashed var(--ink-3);background:transparent;cursor:pointer;color:var(--ink-2);font-weight:600}
+.av{display:grid;place-items:center;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--display);font-weight:800;flex:none}
+.tabs{display:flex;gap:4px;background:var(--sunk);padding:4px;border-radius:12px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;border:0;background:transparent;padding:8px 12px;border-radius:9px;font-weight:600;color:var(--ink-2);cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.tab .dot{width:7px;height:7px;border-radius:50%;background:var(--bad)}
+.tab .dot.warn{background:var(--warn)}
+
+/* hero */
+.hero{display:flex;gap:16px;align-items:center;padding-block:18px 6px;flex-wrap:wrap}
+.hero .av{width:64px;height:64px;font-size:28px}
+.hero h2{font-size:clamp(28px,6vw,38px);font-weight:800;line-height:1.05}
+.hero .sub{color:var(--ink-2);margin-top:4px}
+.example{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--warn-soft);color:var(--warn);padding:2px 8px;border-radius:6px;vertical-align:middle;margin-left:8px;font-family:var(--body)}
+section.panel{display:flex;flex-direction:column;gap:14px;padding-top:14px}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sechead h2,.sechead h3{font-size:19px;font-weight:700}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+
+/* next-due strip */
+.due{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.due .txt{flex:1;min-width:0}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.none{background:var(--sunk);color:var(--ink-3)}
+
+/* facts grid */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fact{padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+.fact .v{font-weight:600;overflow-wrap:anywhere}
+.complete{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);cursor:pointer}
+.complete:hover{border-color:var(--accent)}
+.complete>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.complete .s{font-size:13px;color:var(--ink-2)}
+.notes{white-space:pre-wrap}
+
+/* upcoming list */
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .main{flex:1;min-width:0}
+.row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jrow .t,.jrow .s{white-space:normal}
+.row .s{font-size:13px;color:var(--ink-2)}
+.when{font-family:var(--mono);font-size:13px;color:var(--ink-2);white-space:nowrap}
+
+/* vaccine vignettes */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.vig{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px 22px;display:flex;flex-direction:column;gap:10px}
+.vig::before{content:"";position:absolute;left:9px;top:10px;bottom:10px;border-left:2px dotted var(--line)}
+.vig.bad{border-color:var(--bad)}
+.vig.warn{border-color:var(--warn)}
+.vig .name{font-family:var(--display);font-size:18px;font-weight:700;line-height:1.15}
+.vig .lot{font-family:var(--mono);font-size:12px;color:var(--ink-3);letter-spacing:.04em}
+.vig .dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vig .dates .d{font-family:var(--mono);font-size:14px;font-weight:500}
+.vig .foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.vig .acts{display:flex;gap:2px}
+
+/* sparkline */
+.spark{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.spark svg{flex:1;min-width:180px;max-width:100%;height:64px}
+.spark .now{font-family:var(--display);font-size:28px;font-weight:800;line-height:1}
+
+/* vet */
+.vet{display:grid;gap:14px}
+.vet .doc{display:flex;gap:14px;align-items:center}
+.vet .doc h3{font-size:22px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:8px 14px}
+.kv dt{color:var(--ink-3);font-size:13px;padding-top:1px}
+.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap}
+.emerg{background:var(--bad-soft);border-color:transparent}
+.emerg .label{color:var(--bad)}
+
+/* map */
+.where{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:var(--sunk);border-radius:10px;padding:3px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:8px;font-weight:600;color:var(--ink-2);cursor:pointer;flex:none;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.where input{flex:1;min-width:140px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cat{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink);transition:transform .15s,border-color .15s}
+.cat:hover{border-color:var(--accent);transform:translateY(-2px)}
+.cat .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.cat .n{font-weight:700;line-height:1.2}
+.cat .go{font-size:12.5px;color:var(--ink-3)}
+.hint{font-size:13px;color:var(--ink-3)}
+.empty{padding:22px;text-align:center;color:var(--ink-2);border:1px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;gap:10px;align-items:center}
+
+/* accueil */
+.avwrap{position:relative;display:inline-block;line-height:0;flex:none}
+.avwrap .hat{position:absolute;top:-22%;left:50%;transform:translateX(-50%);line-height:0;pointer-events:none}
+.card.bday{border-color:var(--accent);background:linear-gradient(0deg,var(--surface),var(--surface))}
+.bday .bhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bday h3{font-size:20px;font-weight:800;font-family:var(--display)}
+canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.home{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:6px 2px}
+.heads{display:flex;gap:6px;align-items:flex-end}
+.heads svg{filter:drop-shadow(3px 3px 0 var(--hardc))}
+.home h2{font-size:clamp(28px,6vw,34px);font-weight:800;line-height:1.1}
+.home .sub{color:var(--ink-2);margin-top:2px}
+.petgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.petcard{display:flex;align-items:center;gap:12px;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink);width:100%}
+.petcard:hover{border-color:var(--accent)}
+.petcard.add{border-style:dashed;background:transparent}
+.petcard .main{flex:1;min-width:0}
+.petcard .t{font-weight:700}
+.petcard .s{font-size:13px;color:var(--ink-2)}
+.av.px{background:var(--sunk);display:grid;place-items:center;overflow:hidden}
+.av.ph{object-fit:cover;background:var(--sunk)}
+.avbtn{position:relative;border:0;background:transparent;padding:0;cursor:pointer;line-height:0;flex:none}
+.avbtn .cam{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:13px;display:grid;place-items:center;border:2px solid var(--ground)}
+.mini{flex:none;line-height:0}
+.pill.soon{background:var(--sunk);color:var(--ink-2)}
+.urg{display:flex;flex-direction:column;gap:12px}
+.urgpick{display:flex;flex-direction:column;gap:10px}
+.urgopt{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;padding:18px;border-radius:14px;border:1px solid var(--line);background:var(--bad-soft);color:var(--ink);cursor:pointer}
+.urgopt strong{font-family:var(--display);font-size:20px;line-height:1.2}
+.urgopt span{color:var(--ink-2);font-size:14px}
+.urgopt:hover{border-color:var(--bad)}
+.urgpick+.urg{border-top:1px solid var(--line);padding-top:16px}
+.calm{margin:0;color:var(--ink-2)}
+.urg+.urg{border-top:1px solid var(--line);padding-top:16px}
+.urg h4{font-family:var(--display);font-size:18px;font-weight:700;margin:0}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;column-gap:12px;row-gap:6px;align-items:start}
+.steps li::before{content:counter(s);grid-row:1/span 4;width:28px;height:28px;border-radius:50%;background:var(--bad-soft);color:var(--bad);font-family:var(--display);font-weight:800;display:grid;place-items:center}
+.steps li>*{grid-column:2;justify-self:start}
+.chipno{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chipno .mono{font-size:20px;font-weight:600;letter-spacing:.03em}
+.card.first{display:flex;gap:16px;align-items:flex-start;border-color:var(--accent)}
+.card.first .main{display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0}
+.card.first h3{font-size:20px}
+.card.check{border-color:var(--warn);display:flex;flex-direction:column;gap:8px}
+.card.check .label{color:var(--warn)}
+.card.check .ct{font-weight:600}
+/* dépenses */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.fig{display:flex;flex-direction:column;gap:2px}
+.big{font-family:var(--display);font-size:22px;font-weight:800;line-height:1.1}
+.chart{margin-bottom:14px}
+.chead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.cats-bars{display:flex;flex-direction:column;gap:7px}
+.cb{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:10px;align-items:center;font-size:13.5px}
+.cb .n{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb .bar{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.cb .bar span{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.cb .v{font-weight:600;white-space:nowrap}
+.thumbs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.thumbs img{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.ic.thumb{width:34px;height:34px;border-radius:9px;overflow:hidden;flex:none;display:block}
+.ic.thumb img{width:100%;height:100%;object-fit:cover}
+.jrow{align-items:flex-start}
+
+/* actus */
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.actu{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;border-top:3px solid var(--accent)}
+.actu.Promo{border-top-color:var(--warn)}
+.actu.Événement{border-top-color:var(--accent)}
+.actu.Info{border-top-color:var(--line)}
+.actu.Rappel{border-top-color:var(--bad)}
+.actu .atop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.actu .kind{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--ink-3)}
+.actu .atitle{font-family:var(--display);font-size:17px;font-weight:700;line-height:1.2}
+.actu .s{font-size:13px;color:var(--ink-2)}
+.actu .notes{font-size:14px;color:var(--ink-2)}
+.actu .foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto;padding-top:4px}
+.actu .acts{display:flex;gap:2px}
+details.card summary{cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--accent)}
+.chip .s{font-weight:400;color:var(--ink-3);font-size:13px}
+.dot.ok{background:var(--ok)}
+
+/* inputs & dialog */
+input,select,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+textarea{min-height:80px;resize:vertical}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,20,16,.45)}
+dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
+.dh{padding:18px 20px 8px;display:flex;justify-content:space-between;align-items:center}
+.dh h3{font-size:20px}
+.db{padding:8px 20px 12px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.db .f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.db .f.full{grid-column:1/-1}
+.db .f label{font-size:13px;font-weight:600;color:var(--ink-2)}
+.db .f.check{flex-direction:row;align-items:center;gap:8px}
+.db .f.check input{width:auto}
+.db>*{min-width:0}
+.db .row{flex-wrap:wrap;row-gap:4px}
+.db .row .main{flex:1 1 55%}
+.db .list{max-width:100%}
+.db .sep{grid-column:1/-1;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.df{padding:12px 20px 18px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
+.df .spacer{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;z-index:20}
+@media (max-width:520px){
+  .db{grid-template-columns:1fr}
+  .kv{grid-template-columns:1fr;gap:2px 0}
+  .kv dd{margin-bottom:8px}
+  .tab{padding:8px 10px;font-size:14px}
+}
+@media (max-width:440px){
+  .row{flex-wrap:wrap;row-gap:4px}
+  .row .main{flex:1 1 55%}
+  .tabs{gap:2px;padding:3px}
+  .tab{padding:7px 7px;font-size:13px;gap:4px}
+  .agrid{grid-template-columns:1fr}
+}
+@media (pointer:coarse){
+  .btn,.tab,.chip,.seg button,.petchip,.addchip,.urgbtn{min-height:44px}
+  .btn.sm{min-height:40px;padding-inline:12px}
+}
+@media (prefers-reduced-motion:reduce){.cat{transition:none}.cat:hover{transform:none}}
+/* ---- refonte DA : pixel art + Wada ---- */
+h1,h2,.big,.hero h2,.home h2,.spark .now{font-family:var(--display);letter-spacing:0;font-weight:600;font-variant-ligatures:none}
+h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--body);font-weight:800;letter-spacing:-.01em}
+.brand h1{font-size:24px;font-weight:700}
+.brand h1 svg{color:var(--accent)}
+.label,.actu .kind{text-transform:none;letter-spacing:0;font-size:13px}
+.example{text-transform:none;letter-spacing:0;font-size:12px;background:var(--fill);color:#2E301A;border-radius:3px}
+.top{box-shadow:0 2px 0 var(--line)}
+.card,.facts,.due,.petcard,.cat,.vig,.actu,.complete,.empty{border-radius:8px}
+.btn{border-radius:6px}
+.btn.primary{background:var(--prim);border-color:var(--hardc);color:var(--prim-ink);box-shadow:2px 2px 0 var(--hardc)}
+.btn.primary:active{transform:translate(2px,2px);box-shadow:none}
+.due,.petcard{box-shadow:3px 3px 0 var(--line)}
+.petcard:hover,.cat:hover{border-color:var(--accent);box-shadow:3px 3px 0 var(--fill)}
+.petchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tab[aria-selected="true"]{box-shadow:2px 2px 0 var(--line)}
+.cat .ic{background:var(--accent-soft);color:var(--accent);border-radius:4px}
+.av{background:var(--accent);color:var(--accent-ink)}
+.cb .bar span{background:var(--fill)}
+.vig::before{border-left-color:var(--fill)}
+.card.first,.card.bday{border-color:var(--accent);box-shadow:3px 3px 0 var(--fill)}
+/* autour de moi */
+.live{display:flex;flex-direction:column;gap:12px;border-color:var(--accent);box-shadow:3px 3px 0 var(--fill)}
+.lgo{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lcity{display:flex;gap:8px;flex:1 1 260px}
+.lcity input{flex:1;font-size:16px}
+.lchips{display:flex;flex-wrap:wrap;gap:8px}
+.lchip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer}
+.lchip i{width:12px;height:12px;border-radius:2px;box-shadow:0 0 0 1.5px var(--hardc);opacity:.35}
+.lchip[aria-pressed="true"]{color:var(--ink);border-color:var(--ink-3);background:var(--sunk)}
+.lchip[aria-pressed="true"] i{opacity:1}
+.lchip .s{font-weight:500;color:var(--ink-3);font-family:var(--mono);font-size:12.5px}
+.lmap{height:min(52vh,380px);border-radius:8px;border:1px solid var(--line);background:var(--sunk);overflow:hidden;z-index:0}
+.lmap .me span{display:block;width:18px;height:18px;border-radius:50%;background:#2F6FD6;border:3px solid #fff;box-shadow:0 0 0 2px rgba(47,111,214,.35)}
+.lmap .lpin{background:none;border:0}
+.leaflet-container{font:inherit}
+.lrow{align-items:flex-start}
+.lic{width:14px;height:14px;border-radius:2px;margin-top:5px;flex:none;box-shadow:0 0 0 1.5px var(--hardc)}
+.oh{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:4px}
+.oh.open{background:var(--ok-soft);color:var(--ok)}
+.oh.soon{background:var(--warn-soft);color:var(--warn)}
+.oh.shut{background:var(--bad-soft);color:var(--bad)}
+.oh.raw{background:var(--sunk);color:var(--ink-2);font-weight:500;font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+.lrow .t{white-space:normal}
+.warnc{background:var(--warn-soft);border-color:transparent;color:var(--ink)}
+.notif .hint{color:var(--ink-2)}
+.pal .seg button{font-size:14px}
+@media (pointer:coarse){.lchip{min-height:44px}}
+@media (max-width:400px){.brand h1{font-size:19px;gap:6px}.brand .example{margin-left:4px}.urgbtn{padding:6px 10px}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="6" cy="9" rx="2.2" ry="3"/><ellipse cx="10.5" cy="5.5" rx="2.2" ry="3"/><ellipse cx="15.5" cy="5.5" rx="2.2" ry="3"/><ellipse cx="19" cy="10" rx="2.1" ry="2.9"/><path d="M12.8 11c3 0 6.2 4.4 6.2 7.2 0 2-1.6 2.8-3.3 2.8-1.4 0-2-.7-3.2-.7s-1.9.7-3.3.7C7.5 21 6 20.2 6 18.2 6 15.4 9.8 11 12.8 11z"/></svg>Carnet Patte</h1>
+      <div class="brandr"><span class="sync" id="sync">Chargement…</span><button class="urgbtn" id="urgBtn" type="button" aria-haspopup="dialog">Urgence</button></div>
+    </div>
+    <div class="pets" id="pets"></div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+  </header>
+  <main id="main" role="tabpanel"></main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm"></form></dialog>
+
+<script>
+(() => {
+  // ---------- state ----------
+  // build de test : true = version beta autonome (données dans le navigateur du testeur, pas de base partagée)
+  const BETA = true;
+  const S = { pets: [], lieux: { mode: 'near', city: '', items: [], brands: [] }, actus: [], actuFilter: 'Tout', cur: null, tab: 'fiche', db: null, loaded: false };
+  const LS = BETA ? 'carnet-patte-test2-v1' : 'carnet-patte-v1';
+  const mediaUrl = id => String(id || '').startsWith('data:') ? id : '/_blob/' + id;
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const uid = () => (Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = s => document.querySelector(s);
+
+  // un carnet déjà rempli avant le passage en version de test n'est pas perdu : on le reprend
+  const cached = lsGet(LS) || (BETA ? lsGet('carnet-patte-beta-v1') : null);
+  if (cached) { S.pets = Array.isArray(cached.pets) ? cached.pets : []; if (cached.lieux) S.lieux = { brands: [], ...cached.lieux }; S.actus = Array.isArray(cached.actus) ? cached.actus : []; S.owner = cached.owner || {}; }
+  const pref = lsGet(LS + '-ui') || {};
+  S.tab = pref.tab || 'accueil'; S.cur = pref.cur || null; S.seenActus = pref.seenActus || 0;
+  const saveUi = () => lsSet(LS + '-ui', { tab: S.tab, cur: S.cur, seenActus: S.seenActus });
+  const cache = () => lsSet(LS, { pets: S.pets, lieux: S.lieux, actus: S.actus, owner: S.owner || {} });
+
+  // ---------- dates ----------
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const parse = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const fmt = s => { const d = parse(s); return d ? d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'; };
+  const fmtLong = s => { const d = parse(s); return d ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'; };
+  const days = s => { const d = parse(s); return d ? Math.round((d - today()) / 864e5) : null; };
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const age = s => {
+    const b = parse(s); if (!b) return '';
+    const t = today(); let m = (t.getFullYear() - b.getFullYear()) * 12 + (t.getMonth() - b.getMonth()); if (t.getDate() < b.getDate()) m--;
+    if (m < 12) return m + ' mois';
+    const y = Math.floor(m / 12), r = m % 12; return y + ' an' + (y > 1 ? 's' : '') + (r ? ' ' + r + ' mois' : '');
+  };
+  const status = next => {
+    const n = days(next);
+    if (n === null) return { cls: 'none', txt: 'Pas de rappel' };
+    if (n < 0) return { cls: 'bad', txt: 'En retard de ' + (-n) + ' j' };
+    if (n === 0) return { cls: 'bad', txt: "Aujourd'hui" };
+    if (n <= 30) return { cls: 'warn', txt: 'Dans ' + n + ' j' };
+    if (n <= 60) return { cls: 'soon', txt: 'À prévoir · ' + Math.round(n / 7) + ' sem.' };
+    return { cls: 'ok', txt: 'À jour' };
+  };
+
+  // ---------- presets ----------
+  // Calendrier vaccinal : mois entre deux rappels chez l'adulte (m), et 1er rappel après primo (p)
+  const VAX = {
+    Chien: [
+      { n: 'CHPPiL (Carré, hépatite, parvo, parainfluenza, lepto)', m: 12, p: 12, note: 'La valence leptospirose impose un rappel annuel.' },
+      { n: 'CHP (Carré, hépatite, parvovirose)', m: 36, p: 12, note: 'Rappel tous les 3 ans une fois le rappel du 1 an fait.' },
+      { n: 'Leptospirose', m: 12, p: 12, note: 'Protection de 12 mois maximum, parfois 6 mois en zone humide.' },
+      { n: 'Rage', m: 36, p: 12, ask: true, note: '1 an ou 3 ans selon le vaccin : vérifie la date inscrite sur le passeport.' },
+      { n: 'Toux du chenil (Bordetella + parainfluenza)', m: 12, p: 12, note: 'Annuel, tous les 6 mois si pension ou collectivité fréquente.' },
+      { n: 'Piroplasmose', m: 12, p: 12 },
+      { n: 'Leishmaniose', m: 12, p: 12 }
+    ],
+    Chat: [
+      { n: 'Typhus + Coryza (TC)', m: 12, p: 12, note: 'Le coryza se rappelle chaque année dès que le chat sort ou vit en groupe.' },
+      { n: 'Typhus (panleucopénie)', m: 36, p: 12, note: 'Tous les 3 ans après le rappel du 1 an.' },
+      { n: 'Coryza (herpèsvirus + calicivirus)', m: 12, p: 12 },
+      { n: 'Leucose féline (FeLV)', m: 12, p: 12, ask: true, note: 'Annuel pour un chat exposé ; certains vaccins revendiquent 3 ans.' },
+      { n: 'Rage', m: 36, p: 12, ask: true, note: '1 an ou 3 ans selon le vaccin.' },
+      { n: 'Chlamydiose', m: 12, p: 12 }
+    ],
+    Lapin: [
+      { n: 'Myxomatose + VHD', m: 12, p: 12, note: 'Rappel annuel, parfois tous les 6 mois en zone à forte pression.' },
+      { n: 'VHD (maladie hémorragique)', m: 12, p: 12 },
+      { n: 'Myxomatose', m: 12, p: 12 }
+    ],
+    Furet: [{ n: 'Maladie de Carré', m: 12, p: 12 }, { n: 'Rage', m: 36, p: 12, ask: true }],
+    'Cochon d\u2019Inde': [],
+    Hamster: [],
+    Oiseau: [{ n: 'Polyomavirus', m: 12, p: 12 }, { n: 'Chlamydiose (psittacose)', m: 12, p: 12 }],
+    Tortue: [],
+    'Autre NAC (rongeur, reptile\u2026)': [],
+    Autre: [{ n: 'Rage', m: 36, p: 12, ask: true }]
+  };
+  const vaxList = sp => VAX[sp] || VAX.Autre;
+  // correspondance stricte : « CHP » n'est pas « CHPPiL ». Dans le doute, aucune règle : on demande la durée.
+  const vaxKey = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const vaxRule = (sp, name) => {
+    const n = vaxKey(name); if (!n) return null;
+    const list = vaxList(sp);
+    const exact = list.find(v => vaxKey(v.n) === n || vaxKey(v.n.split(' (')[0]) === n);
+    if (exact) return exact;
+    const word = n.split(/[\s(+]/)[0];
+    const byWord = list.filter(v => vaxKey(v.n).split(/[\s(+]/)[0] === word);
+    if (byWord.length === 1) return byWord[0];
+    const inside = list.filter(v => n.includes(vaxKey(v.n.split(' (')[0])));
+    return inside.length === 1 ? inside[0] : null;
+  };
+  const everyTxt = m => m === 12 ? 'chaque année' : m % 12 === 0 ? 'tous les ' + (m / 12) + ' ans' : 'tous les ' + m + ' mois';
+  const addMonths = (s, m) => { const d = parse(s); if (!d) return ''; const day = d.getDate(); d.setMonth(d.getMonth() + m); if (d.getDate() !== day) d.setDate(0); return iso(d); };
+  const INTERVALS = [['auto', 'Selon le calendrier vaccinal'], ['6', 'Dans 6 mois'], ['12', 'Dans 1 an'], ['24', 'Dans 2 ans'], ['36', 'Dans 3 ans'], ['libre', 'Date que je choisis']];
+  function suggestNext(sp, name, date, interval, primo) {
+    if (!date) return '';
+    if (interval && interval !== 'auto' && interval !== 'libre') return addMonths(date, +interval);
+    const r = vaxRule(sp, name);
+    if (primo) return addMonths(date, (r && r.p) || 12);
+    // vaccin inconnu du calendrier : pas de date inventée
+    if (!r) return '';
+    // Rage, FeLV : la durée dépend du vaccin, on ne devine pas une date
+    if (r.ask) return '';
+    return addMonths(date, r.m);
+  }
+  // vaccins essentiels par espèce : tant qu'aucun n'est saisi, le carnet ne peut pas dire « à jour »
+  const CORE = {
+    Chien: [{ n: 'CHP (Carré, hépatite, parvovirose)', add: 'CHPPiL (Carré, hépatite, parvo, parainfluenza, lepto)', re: /chp|carr[ée]|parvo|h[ée]patite/i },
+      { n: 'Leptospirose', add: 'Leptospirose', re: /lepto|chppil|\bl4\b/i }],
+    Chat: [{ n: 'Typhus', add: 'Typhus + Coryza (TC)', re: /typhus|panleuco|\btc\b|rcp/i },
+      { n: 'Coryza', add: 'Typhus + Coryza (TC)', re: /coryza|herp[eè]s|calici|\btc\b|rcp/i }],
+    Lapin: [{ n: 'Myxomatose', add: 'Myxomatose + VHD', re: /myxo/i }, { n: 'VHD', add: 'Myxomatose + VHD', re: /vhd|rhd|h[ée]morragique/i }],
+    Furet: [{ n: 'Maladie de Carré', add: 'Maladie de Carré', re: /carr[ée]/i }]
+  };
+  const vaxGaps = p => (CORE[p.species] || []).filter(c => !(p.vaccines || []).some(v => c.re.test(v.name || '')));
+  // injections dont la durée (1 ou 3 ans) n'a jamais été confirmée
+  const latestVax = p => { const m = {}; (p.vaccines || []).forEach(v => { const k = (v.name || '').toLowerCase(); if (!m[k] || m[k].date < v.date) m[k] = v; }); return Object.values(m); };
+  const vaxUnsure = p => latestVax(p).filter(v => !v.primo && (v.interval || 'auto') === 'auto' && vaxRule(p.species, v.name)?.ask);
+  const SOINS = ['Vermifuge', 'Antiparasitaire (puces/tiques)', 'Consultation', 'Pesée', 'Traitement', 'Chirurgie', 'Détartrage', 'Toilettage',
+    'Assurance (échéance)', 'Passeport européen', 'Permis de détention', 'Déclaration I-CAD', 'Autre'];
+  const EXPC = ['Vétérinaire', 'Vaccins', 'Médicaments', 'Alimentation', 'Assurance', 'Toilettage', 'Accessoires', 'Pension / garde', 'Autre'];
+  const eur = n => (Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
+
+  // ---------- pixel art ----------
+  const DOG = { p: { D: '#3B2417', B: '#C98A4B', L: '#F0DCC0', N: '#2B1D14', E: '#2B1D14', P: '#E4808F' }, r: [
+    '................', '.DD..........DD.', '.DBD........DBD.', '.DBBD......DBBD.', '.DBBBDDDDDDBBBD.',
+    '.DBBBBBBBBBBBBD.', '.DBBBBBBBBBBBBD.', '.DBEEBBBBBBEEBD.', '.DBEEBBBBBBEEBD.', '.DBBBBLLLLBBBBD.',
+    '.DBBBLLNNLLBBBD.', '..DBBLLNNLLBBD..', '..DBBLLPPLLBBD..', '...DBBLLLLBBD...', '....DDDDDDDD....', '................'] };
+  const CAT = { p: { D: '#2E2A33', B: '#8C93A1', L: '#EDE9E1', N: '#E38E9C', P: '#E38E9C', W: '#FBFAF7', E: '#2E2A33' }, r: [
+    '................', '..D..........D..', '..DD........DD..', '..DPD......DPD..', '.DBPPD....DPPBD.',
+    '.DBBPDDDDDDPBBD.', '.DBBBBBBBBBBBBD.', '.DBEEBBBBBBEEBD.', '.DBEEBBBBBBEEBD.', '.DBBBBLLLLBBBBD.',
+    '.DWBBLLNNLLBBWD.', '.DWBBLLPPLLBBWD.', '..DBBBLLLLBBBD..', '...DBBBBBBBBD...', '....DDDDDDDD....', '................'] };
+  const RABBIT = { p: { D: '#4A4038', B: '#D9CFC0', L: '#FBF8F3', N: '#E38E9C', P: '#F0B9C4', E: '#2E2A26' }, r: [
+    '................', '.....D....D.....', '....DPD..DPD....', '....DPD..DPD....', '....DPD..DPD....',
+    '...DBBD..DBBD...', '...DBBDDDDBBD...', '..DBBBBBBBBBBD..', '..DBEEBBBBEEBD..', '..DBBBBBBBBBBD..',
+    '..DBBBLLLLBBBD..', '..DBBBLNNLBBBD..', '...DBBLLLLBBD...', '....DBBBBBBD....', '.....DDDDDD.....', '................'] };
+  const CAVY = { p: { D: '#4A3A2C', B: '#C98A4B', L: '#F2E6D2', N: '#E38E9C', P: '#F0B9C4', E: '#2A2420' }, r: [
+    '................', '................', '....DDDDDDDD....', '..DDBBBBBBBBDD..', '..DPBBBBBBBBPD..',
+    '..DBBBBBBBBBBD..', '..DBEEBBBBEEBD..', '..DBEEBBBBEEBD..', '..DBBBBBBBBBBD..', '...DBBBLLBBBD...',
+    '...DBBLNNLBBD...', '...DBBLLLLBBD...', '....DBBBBBBD....', '.....DDDDDD.....', '................', '................'] };
+  const HAMSTER = { p: { D: '#6B4A22', B: '#E0A957', L: '#FAF0DC', N: '#E38E9C', P: '#F0B9C4', E: '#2A2420' }, r: [
+    '................', '...DD......DD...', '..DPPD....DPPD..', '..DPPDDDDDDPPD..', '..DBBBBBBBBBBD..',
+    '..DBBBBBBBBBBD..', '..DBEEBBBBEEBD..', '..DBEEBBBBEEBD..', '..DBBBLLLLBBBD..', '..DBBBLNNLBBBD..',
+    '...DBBLLLLBBD...', '....DBBBBBBD....', '.....DDDDDD.....', '................', '................', '................'] };
+  const FERRET = { p: { D: '#3A3026', B: '#E8DCC4', M: '#8A7154', L: '#FBF6EA', N: '#C98A8A', E: '#2A2420', P: '#E4A0A8' }, r: [
+    '................', '................', '..DD........DD..', '.DBBD......DBBD.', '.DBBBDDDDDDBBBD.',
+    '.DBBBBBBBBBBBBD.', '.DMMMMMMMMMMMMD.', '.DMEEMMMMMMEEMD.', '.DMMMMMMMMMMMMD.', '.DBBBBLLLLBBBBD.',
+    '..DBBLLNNLLBBD..', '..DBBLLLLLLBBD..', '...DBBBBBBBBD...', '....DDDDDDDD....', '................', '................'] };
+  const BIRD = { p: { D: '#2C4A2C', B: '#6FBF59', Y: '#E8C23C', L: '#DFF3D4', E: '#1E1E1E' }, r: [
+    '................', '................', '.....DDDDDD.....', '...DDBBBBBBDD...', '..DBBBBBBBBBBD..',
+    '..DBEEBBBBEEBD..', '..DBEEBBBBEEBD..', '..DBBBBYYBBBBD..', '...DBBYYYYBBD...', '....DBBYYBBD....',
+    '.....DBBBBD.....', '......DDDD......', '................', '................', '................', '................'] };
+  const TURTLE = { p: { D: '#2E3B24', S: '#7E9B4F', T: '#4E6B33', H: '#8CB56A', E: '#1E1E1E', B: '#7E9B4F', L: '#8CB56A' }, r: [
+    '................', '................', '................', '.......DD.......', '......DHHD......',
+    '....DDDHHDDD....', '..DDSSSSSSSSDD..', '.DSSTTSSTTSSSSD.', '.DSSTTSSTTSSSSD.', '.DSSSSSSSSSSSSD.',
+    '.DSSTTSSTTSSSSD.', '..DDSSSSSSSSDD..', '....DD....DD....', '................', '................', '................'] };
+  const PAW = { p: { D: '#8E4A33', L: '#EEA78C' }, r: [
+    '................', '...DD...DD......', '..DLLD.DLLD..DD.', '..DLLD.DLLD.DLLD', '...DD...DD..DLLD',
+    '.DD.............', 'DLLD......DD....', 'DLLD....DDLLDD..', '.DD....DLLLLLLD.', '......DLLLLLLLLD',
+    '.....DLLLLLLLLLD', '.....DLLLLLLLLLD', '.....DLLLLLLLLD.', '......DLLLLLLD..', '.......DDDDDD...', '................'] };
+  // coloris : palette de remplacement + taches par zones (appliquées au pelage et au museau)
+  const COATS = {
+    Chien: {
+      Fauve: {},
+      Roux: { colors: { D: '#3A2012', B: '#D2722F', L: '#F2D6B8' } },
+      Noir: { colors: { D: '#14100E', B: '#33302E', L: '#6E6A66', E: '#0B0A09' } },
+      Chocolat: { colors: { D: '#2A1A12', B: '#7A4A2B', L: '#C9A182' } },
+      Crème: { colors: { D: '#4A4038', B: '#EDE3D4', L: '#FAF6EF', E: '#3B2417' } },
+      Gris: { colors: { D: '#2C2F33', B: '#8A9098', L: '#D8DCE0' } },
+      'Noir et blanc': { colors: { D: '#1B1A19', B: '#EDE9E3', L: '#FBF9F6', E: '#1B1A19' }, patches: [{ c: '#2B2A28', x: [1, 5], y: [1, 7] }, { c: '#2B2A28', x: [11, 14], y: [1, 4] }] },
+      Bringé: { colors: { D: '#2A1C12', B: '#A9752F', L: '#E9D3B4' }, patches: [{ c: '#5C3C17', x: [4, 4], y: [5, 8] }, { c: '#5C3C17', x: [7, 7], y: [5, 8] }, { c: '#5C3C17', x: [10, 10], y: [5, 8] }] }
+    },
+    Chat: {
+      Gris: {},
+      Noir: { colors: { D: '#17161A', B: '#35323B', L: '#5E5A64', W: '#8A8592' } },
+      Roux: { colors: { D: '#3A2113', B: '#D98341', L: '#F6DFC4', W: '#FFF3E4' } },
+      Blanc: { colors: { D: '#4A4740', B: '#EFEAE1', L: '#FBF8F3', E: '#3A3730' } },
+      Calico: { colors: { D: '#3A3730', B: '#F2EDE4', L: '#FBF8F3', E: '#2E2A26' }, patches: [{ c: '#D9812F', x: [9, 14], y: [2, 9] }, { c: '#2E2A2E', x: [1, 5], y: [1, 6] }] },
+      Tigré: { colors: { D: '#2C241C', B: '#9C7B52', L: '#E8DAC4' }, patches: [{ c: '#5D452C', x: [5, 5], y: [5, 8] }, { c: '#5D452C', x: [8, 8], y: [5, 8] }, { c: '#5D452C', x: [11, 11], y: [5, 8] }] },
+      Siamois: { colors: { D: '#4A3A33', B: '#E8DCC9', L: '#F7F0E4', E: '#3F6FA8' }, patches: [{ c: '#6B5246', x: [1, 5], y: [1, 5] }, { c: '#6B5246', x: [10, 14], y: [1, 5] }, { c: '#6B5246', x: [5, 10], y: [9, 12] }] }
+    },
+    Lapin: {
+      Beige: {},
+      Blanc: { colors: { D: '#5A544C', B: '#F2EDE4', L: '#FBF8F3', E: '#C06A72' } },
+      Noir: { colors: { D: '#17161A', B: '#35323B', L: '#5E5A64' } },
+      Gris: { colors: { D: '#2C2F33', B: '#9AA0A8', L: '#D8DCE0' } },
+      Fauve: { colors: { D: '#4A3018', B: '#C98A4B', L: '#F0DCC0' } },
+      Papillon: { colors: { D: '#3A3730', B: '#F2EDE4', L: '#FBF8F3' }, patches: [{ c: '#33302E', x: [6, 9], y: [9, 12] }, { c: '#33302E', x: [4, 5], y: [1, 5] }, { c: '#33302E', x: [10, 11], y: [1, 5] }] }
+    },
+    'Cochon d\u2019Inde': {
+      Roux: {},
+      Noir: { colors: { D: '#17161A', B: '#35323B', L: '#6E6A66' } },
+      Blanc: { colors: { D: '#5A544C', B: '#F2EDE4', L: '#FBF8F3', E: '#2A2420' } },
+      Gris: { colors: { D: '#2C2F33', B: '#9AA0A8', L: '#D8DCE0' } },
+      Tricolore: { colors: { D: '#3A3730', B: '#F2EDE4', L: '#FBF8F3' }, patches: [{ c: '#C98A4B', x: [8, 13], y: [2, 8] }, { c: '#33302E', x: [2, 5], y: [2, 6] }] }
+    },
+    Hamster: {
+      'Doré': {},
+      Blanc: { colors: { D: '#5A544C', B: '#F4EFE6', L: '#FBF8F3', E: '#C06A72' } },
+      Gris: { colors: { D: '#3A3B40', B: '#A6ABB2', L: '#E0E3E6' } },
+      Noir: { colors: { D: '#17161A', B: '#3B3740', L: '#6E6A66' } }
+    },
+    Furet: {
+      'Putoisé': {},
+      Albinos: { colors: { D: '#6B6257', B: '#F7F2E7', M: '#EFE7D6', L: '#FFFDF7', E: '#C06A72' } },
+      Zibeline: { colors: { D: '#2C241C', B: '#C9B491', M: '#5D4632', L: '#EFE3CC' } },
+      Champagne: { colors: { D: '#5A4A38', B: '#F0E4CC', M: '#BCA27E', L: '#FBF6EA' } }
+    },
+    Oiseau: {
+      Vert: {},
+      Bleu: { colors: { D: '#223C5A', B: '#5B9BD5', L: '#D6E7F5' } },
+      Jaune: { colors: { D: '#6B5A1E', B: '#E8C23C', Y: '#C98A2E', L: '#FAF0C8' } },
+      Gris: { colors: { D: '#33383D', B: '#A6ABB2', Y: '#3A3B40', L: '#E0E3E6' } }
+    },
+    Tortue: {
+      Vert: {},
+      Brun: { colors: { D: '#33291D', S: '#8A6A3C', T: '#5C4526', H: '#A98B58', B: '#8A6A3C', L: '#A98B58' } }
+    },
+    Autre: { Vert: {} }
+  };
+  const coatsFor = sp => COATS[sp] || COATS.Autre;
+  function coatOf(p) {
+    const set = coatsFor(p.species);
+    if (p.coat && set[p.coat]) return set[p.coat];
+    const t = (p.color || '').toLowerCase();          // à défaut, on devine d'après la robe décrite
+    const guess = /tricolore|calico|écaille|ecaille/.test(t) ? (p.species === 'Chat' ? 'Calico' : 'Tricolore')
+      : /tigr|bring|tabby/.test(t) ? (p.species === 'Chat' ? 'Tigré' : 'Bringé')
+      : /noir et blanc|bicolore|pie|panaché|panache|arlequin/.test(t) ? 'Noir et blanc'
+      : /colourpoint|colorpoint|siamois/.test(t) ? 'Siamois'
+      : /papillon/.test(t) ? 'Papillon'
+      : /albinos/.test(t) ? 'Albinos'
+      : /zibeline/.test(t) ? 'Zibeline'
+      : /champagne/.test(t) ? 'Champagne'
+      : /putois/.test(t) ? 'Putoisé'
+      : /doré|dore|agouti/.test(t) ? 'Doré'
+      : /jaune/.test(t) ? 'Jaune'
+      : /vert/.test(t) ? 'Vert'
+      : /bleu merle|merle/.test(t) ? 'Gris'
+      : /bleu/.test(t) ? 'Bleu'
+      : /brun/.test(t) ? 'Brun'
+      : /noir/.test(t) ? 'Noir'
+      : /roux|orange|red/.test(t) ? 'Roux'
+      : /chocolat|marron|brun/.test(t) ? 'Chocolat'
+      : /blanc|crème|creme|sable/.test(t) ? (p.species === 'Chat' ? 'Blanc' : 'Crème')
+      : /gris/.test(t) ? 'Gris' : '';
+    return set[guess] || {};
+  }
+  const HAT = [['#C4492F', 7, 3], ['#C4492F', 6, 3], ['#C4492F', 8, 3], ['#E0A33B', 5, 3], ['#E0A33B', 9, 3],
+    ['#C4492F', 7, 2], ['#E0A33B', 6, 2], ['#E0A33B', 8, 2], ['#C4492F', 7, 1], ['#FBF8F3', 7, 0]];
+  function pixelSvg(spec, size, coat, hat) {
+    const v = coat || {}, pal = { ...spec.p, ...(v.colors || {}) };
+    let out = '';
+    spec.r.forEach((row, y) => [...row].forEach((c, x) => {
+      let fill = pal[c]; if (!fill) return;
+      if (v.patches && (c === 'B' || c === 'L')) v.patches.forEach(pt => { if (x >= pt.x[0] && x <= pt.x[1] && y >= pt.y[0] && y <= pt.y[1]) fill = pt.c; });
+      out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`;
+    }));
+    if (hat) out += HAT.map(([c, x, y]) => `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`).join('');
+    return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" shape-rendering="crispEdges" role="img" aria-hidden="true">${out}</svg>`;
+  }
+  const SPRITES = { Chien: DOG, Chat: CAT, Lapin: RABBIT, 'Cochon d\u2019Inde': CAVY, Hamster: HAMSTER, Furet: FERRET, Oiseau: BIRD, Tortue: TURTLE };
+  const spriteFor = sp => SPRITES[sp] || PAW;
+  // silhouettes : une forme de tête par morphologie, déduite de la race
+  const DOG_PRICK = { p: DOG.p, r: [
+    '................', '..D..........D..', '..DD........DD..', '.DBBD......DBBD.', '.DBBBD....DBBBD.',
+    '.DBBBBDDDDBBBBD.', '.DBBBBBBBBBBBBD.', '.DBEEBBBBBBEEBD.', '.DBBBBBBBBBBBBD.', '.DBBBBLLLLBBBBD.',
+    '..DBBLLNNLLBBD..', '..DBBLLLLLLBBD..', '...DBBLLLLBBD...', '....DBBBBBBD....', '.....DDDDDD.....', '................'] };
+  const DOG_FLAT = { p: DOG.p, r: [
+    '................', '.DD..........DD.', '.DBD........DBD.', '.DBBDDDDDDDDBBD.', '.DBBBBBBBBBBBBD.',
+    '.DBEEBBBBBBEEBD.', '.DBEEBBBBBBEEBD.', '.DBBBBBBBBBBBBD.', '.DBLLLLLLLLLLBD.', '.DBLLLNNNNLLLBD.',
+    '.DBLLLLPPLLLLBD.', '.DBBLLLLLLLLBBD.', '..DBBBBBBBBBBD..', '...DDDDDDDDDD...', '................', '................'] };
+  const DOG_CROP = { p: { ...DOG.p, T: '#B5762F' }, r: [
+    '...D........D...', '...DD......DD...', '...DTD....DTD...', '...DTD....DTD...', '..DBTDDDDDDTBD..',
+    '..DBBBBBBBBBBD..', '..DBEEBBBBEEBD..', '..DBBBBBBBBBBD..', '...DBBBBBBBBD...', '....DTTTTTTD....',
+    '....DTLNNLTD....', '....DTLLLLTD....', '.....DTTTTD.....', '......DDDD......', '................', '................'] };
+  const DOG_FLUFF = { p: DOG.p, r: [
+    '......DBBD......', '.....DBBBBD.....', '..DDDBBBBBBDDD..', '.DBBDBBBBBBDBBD.', '.DBBBBBBBBBBBBD.',
+    '.DBBEEBBBBEEBBD.', '.DBBBBBBBBBBBBD.', '.DBBBBLLLLBBBBD.', '.DBBBLLNNLLBBBD.', '.DBBBLLLLLLBBBD.',
+    '..DBBBLLLLBBBD..', '..DBBBBBBBBBBD..', '...DBBBBBBBBD...', '....DDDDDDDD....', '................', '................'] };
+  const CAT_FLAT = { p: CAT.p, r: [
+    '................', '................', '..DD........DD..', '.DBBDDDDDDDDBBD.', '.DBBBBBBBBBBBBD.',
+    '.DBEEBBBBBBEEBD.', '.DBEEBBBBBBEEBD.', '.DBBBLLLLLLBBBD.', '.DBBBLLNNLLBBBD.', '.DBBBLLLLLLBBBD.',
+    '..DBBBLLLLBBBD..', '..DBBBBBBBBBBD..', '...DBBBBBBBBD...', '....DDDDDDDD....', '................', '................'] };
+  const CAT_BIG = { p: CAT.p, r: [
+    '.D............D.', '.DD..........DD.', '.DPD........DPD.', '.DPPD......DPPD.', '.DBPPD....DPPBD.',
+    '.DBBPDDDDDDPBBD.', '..DBBBBBBBBBBD..', '..DBEEBBBBEEBD..', '..DBBBBBBBBBBD..', '...DBBLLLLBBD...',
+    '...DBBLNNLBBD...', '....DBBLLBBD....', '.....DBBBBD.....', '......DDDD......', '................', '................'] };
+  const CAT_FOLD = { p: CAT.p, r: [
+    '................', '................', '................', '..DDD......DDD..', '..DBBD....DBBD..',
+    '..DBBDDDDDDBBD..', '..DBBBBBBBBBBD..', '..DBEEBBBBEEBD..', '..DBBBBBBBBBBD..', '..DBBBLLLLBBBD..',
+    '..DBBBLNNLBBBD..', '...DBBLLLLBBD...', '....DBBBBBBD....', '.....DDDDDD.....', '................', '................'] };
+  const SHAPES = {
+    Chien: { 'Oreilles tombantes': DOG, 'Oreilles dressées': DOG_PRICK, 'Museau écrasé': DOG_FLAT, 'Oreilles pointues': DOG_CROP, 'Poil long / toupet': DOG_FLUFF },
+    Chat: { 'Oreilles droites': CAT, 'Museau plat': CAT_FLAT, 'Grandes oreilles': CAT_BIG, 'Oreilles pliées': CAT_FOLD }
+  };
+  const shapesFor = sp => SHAPES[sp] || null;
+  function shapeGuess(p) {
+    const b = (p.breed || '').toLowerCase();
+    if (p.species === 'Chien') {
+      if (/bouledogue|bulldog|carlin|boxer|shar|boston|mastiff|dogue|pékinois|pekinois|shih tzu|bullmastiff|cane corso/.test(b)) return 'Museau écrasé';
+      if (/dobermann|doberman|pinscher|rottweiler|beauceron|manchester/.test(b)) return 'Oreilles pointues';
+      if (/berger|malinois|husky|malamute|shiba|akita|spitz|samoyède|samoyede|chihuahua|corgi|eurasier|chien-loup|podenco|westie|cairn|terrier écossais|schipperke|basenji|chow/.test(b)) return 'Oreilles dressées';
+      if (/caniche|bichon|coton|yorkshire|lhassa|schnauzer|barbet|bearded|briard|bobtail|lagotto|maltais|havanais/.test(b)) return 'Poil long / toupet';
+      return 'Oreilles tombantes';
+    }
+    if (p.species === 'Chat') {
+      if (/persan|exotic|himalayen/.test(b)) return 'Museau plat';
+      if (/fold/.test(b)) return 'Oreilles pliées';
+      if (/siamois|oriental|abyssin|bengal|savannah|devon|cornish|sphynx|balinais|somali|tonkinois|mau/.test(b)) return 'Grandes oreilles';
+      return 'Oreilles droites';
+    }
+    return '';
+  }
+  function spriteOf(p) {
+    const set = shapesFor(p.species);
+    if (set) return set[p.shape] || set[shapeGuess(p)] || SPRITES[p.species];
+    return SPRITES[p.species] || PAW;
+  }
+  // anniversaire
+  const isBday = p => { const b = parse(p.birth); if (!b) return false; const t = today(); return b.getDate() === t.getDate() && b.getMonth() === t.getMonth(); };
+  const nextBday = p => {
+    const b = parse(p.birth); if (!b) return '';
+    const t = today(); let d = new Date(t.getFullYear(), b.getMonth(), b.getDate());
+    if (d < t) d = new Date(t.getFullYear() + 1, b.getMonth(), b.getDate());
+    return iso(d);
+  };
+  const bdayAge = p => { const b = parse(p.birth); return b ? today().getFullYear() - b.getFullYear() : null; };
+  function avatarHtml(p, size) {
+    const px = pixelSvg(spriteOf(p), Math.round(size * 0.86), coatOf(p), isBday(p));
+    if (p.photoId) return `<span class="avwrap">${isBday(p) ? `<span class="hat">${pixelSvg({ p: {}, r: [] }, Math.round(size * 0.5), null, true)}</span>` : ''}<img class="av ph" src="${esc(mediaUrl(p.photoId))}" alt="" style="width:${size}px;height:${size}px" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'av px',style:'width:${size}px;height:${size}px',innerHTML:this.dataset.fb}))" data-fb="${esc(px)}"></span>`;
+    return `<span class="av px" style="width:${size}px;height:${size}px">${px}</span>`;
+  }
+  const SPECIES = ['Chien', 'Chat', 'Lapin', 'Cochon d\u2019Inde', 'Hamster', 'Furet', 'Oiseau', 'Tortue', 'Autre NAC (rongeur, reptile\u2026)', 'Autre'];
+  const BREEDS = {
+    Chien: ['Croisé / inconnu', 'Affenpinscher', 'Airedale terrier', 'Akita inu', 'American staffordshire terrier', 'Ariégeois', 'Barbet', 'Basset artésien normand', 'Basset hound', 'Beagle', 'Beauceron', 'Bearded collie', 'Bebrige', 'Berger allemand', 'Berger australien', 'Berger belge groenendael', 'Berger belge malinois', 'Berger belge tervueren', 'Berger blanc suisse', 'Berger des Pyrénées', 'Berger des Shetland', 'Berger hollandais', 'Berger picard', 'Bichon frisé', 'Bichon maltais', 'Bobtail', 'Border collie', 'Border terrier', 'Boston terrier', 'Bouledogue américain', 'Bouledogue français', 'Bouvier bernois', 'Bouvier des Flandres', 'Boxer', 'Braque allemand', 'Braque de Weimar', 'Braque hongrois (viszla)', 'Briard', 'Bull terrier', 'Bulldog anglais', 'Bullmastiff', 'Cairn terrier', 'Caniche', 'Cane corso', 'Carlin', 'Cavalier king charles', 'Chien chinois à crête', 'Chien courant', 'Chien de Saint-Hubert', 'Chien-loup tchécoslovaque', 'Chihuahua', 'Chow-chow', 'Clumber spaniel', 'Cocker américain', 'Cocker anglais', 'Colley', 'Coton de Tuléar', 'Dalmatien', 'Dobermann', 'Dogue allemand', 'Dogue argentin', 'Dogue de Bordeaux', 'Épagneul breton', 'Épagneul japonais', 'Épagneul nain continental (papillon)', 'Eurasier', 'Fox terrier', 'Galgo espagnol', 'Golden retriever', 'Greyhound', 'Griffon belge', 'Griffon korthals', 'Husky sibérien', 'Jack russell terrier', 'Labrador retriever', 'Labradoodle', 'Lagotto romagnolo', 'Léonberg', 'Lévrier afghan', 'Lévrier whippet', 'Lhassa apso', 'Malamute d’Alaska', 'Mastiff', 'Montagne des Pyrénées', 'Pékinois', 'Pinscher nain', 'Pitbull (type)', 'Pointer', 'Rottweiler', 'Rough collie', 'Saint-bernard', 'Saluki', 'Samoyède', 'Schipperke', 'Schnauzer géant', 'Schnauzer moyen', 'Schnauzer nain', 'Setter anglais', 'Setter gordon', 'Setter irlandais', 'Shar peï', 'Shiba inu', 'Shih tzu', 'Spitz allemand', 'Spitz japonais', 'Springer spaniel', 'Staffordshire bull terrier', 'Teckel', 'Terre-neuve', 'Terrier écossais', 'Terrier irlandais', 'Tervueren', 'Westie (west highland white terrier)', 'Yorkshire terrier'],
+    Chat: ['Croisé / européen', 'Abyssin', 'American curl', 'American shorthair', 'Angora turc', 'Balinais', 'Bengal', 'Birman (sacré de Birmanie)', 'Bleu russe', 'Bombay', 'British longhair', 'British shorthair', 'Burmese', 'Chartreux', 'Chat de gouttière', 'Cornish rex', 'Devon rex', 'Exotic shorthair', 'Highland fold', 'Korat', 'Maine coon', 'Manx', 'Mau égyptien', 'Munchkin', 'Nebelung', 'Norvégien', 'Ocicat', 'Oriental', 'Persan', 'Ragdoll', 'Savannah', 'Scottish fold', 'Selkirk rex', 'Siamois', 'Sibérien', 'Singapura', 'Somali', 'Sphynx', 'Tonkinois', 'Turc de Van'],
+    Lapin: ['Croisé / inconnu', 'Angora', 'Bélier français', 'Bélier nain', 'Fauve de Bourgogne', 'Géant des Flandres', 'Hermine (polonais)', 'Lapin nain de couleur', 'Lionhead (tête de lion)', 'Papillon français', 'Rex', 'Rex nain', 'Néo-zélandais'],
+    Furet: ['Putoisé', 'Albinos', 'Silver', 'Zibeline', 'Panda', 'Champagne'],
+    'Autre NAC (rongeur, reptile…)': ['Croisé / inconnu'],
+    'Cochon d\u2019Inde': ['Croisé / inconnu', 'Péruvien', 'Abyssin', 'Rex', 'Sheltie (silkie)', 'Couronné américain', 'Texel', 'Skinny (nu)', 'Alpaga'],
+    Hamster: ['Doré (syrien)', 'Russe', 'Roborovski', 'Chinois', 'Campbell', 'Angora'],
+    Oiseau: ['Perruche ondulée', 'Calopsitte', 'Inséparable', 'Canari', 'Perruche callopsite', 'Gris du Gabon', 'Amazone', 'Diamant mandarin'],
+    Tortue: ['Tortue d\u2019Hermann', 'Tortue grecque', 'Tortue de Floride', 'Sulcata', 'Pelomedusa'],
+    Autre: ['Croisé / inconnu']
+  };
+  const breedsFor = sp => BREEDS[sp] || BREEDS.Autre;
+  const SPECIES_SUGG = ['Gerbille', 'Rat domestique', 'Souris', 'Chinchilla', 'Octodon', 'Écureuil de Corée', 'Pogona', 'Gecko léopard', 'Serpent des blés', 'Caméléon', 'Axolotl', 'Poisson rouge', 'Poule', 'Canard', 'Chèvre naine', 'Cochon nain', 'Cheval', 'Poney', 'Âne'];
+  const isOtherSp = sp => /^Autre/.test(sp || '');
+  const speciesLabel = p => (isOtherSp(p.species) && p.speciesOther) ? p.speciesOther : p.species;
+  const COLORS = {
+    Chien: ['Noir', 'Noir et feu', 'Noir et blanc', 'Fauve', 'Roux', 'Sable', 'Crème', 'Blanc', 'Gris', 'Bleu merle', 'Rouge merle', 'Bringé', 'Chocolat', 'Marron', 'Tricolore', 'Bicolore', 'Arlequin'],
+    Chat: ['Noir', 'Blanc', 'Roux', 'Gris (bleu)', 'Tigré brun', 'Tigré gris', 'Tigré roux', 'Tricolore (calico)', 'Écaille de tortue', 'Bicolore', 'Colourpoint (siamois)', 'Smoke', 'Chocolat'],
+    Lapin: ['Beige', 'Blanc', 'Noir', 'Gris', 'Fauve', 'Papillon', 'Chinchilla', 'Loutre', 'Bicolore'],
+    'Cochon d\u2019Inde': ['Roux', 'Noir', 'Blanc', 'Gris', 'Tricolore', 'Bicolore', 'Agouti', 'Crème'],
+    Hamster: ['Doré', 'Blanc', 'Gris', 'Noir', 'Crème', 'Bicolore'],
+    Furet: ['Putoisé', 'Albinos', 'Zibeline', 'Champagne', 'Silver', 'Panda'],
+    Oiseau: ['Vert', 'Bleu', 'Jaune', 'Gris', 'Blanc', 'Panaché'],
+    Tortue: ['Vert', 'Brun', 'Jaune et brun'],
+    'Autre NAC (rongeur, reptile\u2026)': ['Blanc', 'Noir', 'Gris', 'Roux', 'Bicolore', 'Tricolore'],
+    Autre: ['Blanc', 'Noir', 'Gris', 'Roux', 'Bicolore', 'Tricolore']
+  };
+  const colorsFor = sp => COLORS[sp] || COLORS.Autre;
+
+  const pet = () => S.pets.find(p => p.id === S.cur) || S.pets[0] || null;
+
+  // ---------- persistence ----------
+  const clean = o => JSON.parse(JSON.stringify(o));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const QK = LS + '-queue';
+  let queue = lsGet(QK); if (!Array.isArray(queue)) queue = [];          // écritures en attente quand la connexion lâche
+  const saveQueue = () => lsSet(QK, queue);
+  function setSync(state) {
+    S.sync = state;
+    const el = $('#sync'); if (!el) return;
+    const txt = { ok: 'Synchronisé', pending: queue.length + ' modif. en attente', off: 'Hors ligne — sauvegardé ici', local: 'Enregistré sur cet appareil', load: 'Chargement…' }[state] || '';
+    el.textContent = txt;
+    el.className = 'sync ' + state;
+  }
+  // une écriture = un essai, un retry court, puis la file d'attente
+  async function write(path, data) {
+    if (!S.db) return;
+    if (!navigator.onLine) { enqueue(path, data); return; }
+    try { await (data === null ? S.db.doc(path).delete() : S.db.doc(path).set(clean(data))); if (S.sync !== 'pending') setSync('ok'); return; }
+    catch (e) {
+      if (e && (e.code === 'invalid_argument' || e.code === 'quota_exceeded')) { toast(e.code === 'quota_exceeded' ? 'Stockage plein.' : 'Enregistrement refusé sur cette vue.'); return; }
+      await sleep(1200);
+      try { await (data === null ? S.db.doc(path).delete() : S.db.doc(path).set(clean(data))); if (S.sync !== 'pending') setSync('ok'); return; }
+      catch (e2) { enqueue(path, data); }
+    }
+  }
+  function enqueue(path, data) {
+    queue = queue.filter(q => q.path !== path); queue.push({ path, data: data === null ? null : clean(data) });
+    saveQueue(); setSync(navigator.onLine ? 'pending' : 'off');
+  }
+  async function flush() {
+    if (!S.db || !queue.length || !navigator.onLine || S.flushing) return;
+    S.flushing = true;
+    const batch = [...queue];
+    for (const q of batch) {
+      try { await (q.data === null ? S.db.doc(q.path).delete() : S.db.doc(q.path).set(q.data)); queue = queue.filter(x => x !== q); saveQueue(); }
+      catch (e) { break; }
+    }
+    S.flushing = false;
+    setSync(queue.length ? 'pending' : 'ok');
+  }
+  async function savePet(p) {
+    const i = S.pets.findIndex(x => x.id === p.id);
+    if (i >= 0) S.pets[i] = p; else S.pets.push(p);
+    cache(); render(); await write('pets/' + p.id, p);
+  }
+  async function deletePet(id) {
+    const gone = S.pets.find(p => p.id === id);
+    S.pets = S.pets.filter(p => p.id !== id); S.cur = S.pets[0]?.id || null; cache(); saveUi(); render();
+    await write('pets/' + id, null);
+    // pas d'assets orphelins : photo, documents et photos du journal partent avec la fiche
+    if (S.assets && gone) {
+      const ids = [gone.photoId, ...(gone.docs || []).map(d => d.assetId), ...(gone.journal || []).flatMap(j => j.photos || [])].filter(Boolean);
+      for (const a of ids) { try { await S.assets.delete(a); } catch (e) {} }
+    }
+  }
+  async function saveLieux() { cache(); render(); await write('lieux/favoris', S.lieux); }
+  async function saveOwner() { cache(); render(); await write('settings/proprio', S.owner || {}); }
+  async function saveActu(a) {
+    const i = S.actus.findIndex(x => x.id === a.id);
+    if (i >= 0) S.actus[i] = a; else S.actus.push(a);
+    cache(); render(); await write('actus/' + a.id, a);
+  }
+  async function deleteActu(id) {
+    S.actus = S.actus.filter(a => a.id !== id); cache(); render(); await write('actus/' + id, null);
+  }
+
+  // ---------- toast ----------
+  let tt;
+  function toast(msg) {
+    let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = msg; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => el.hidden = true, 2200);
+  }
+
+  // ---------- form dialog ----------
+  const dlg = $('#dlg'), dform = $('#dlgForm');
+  function openForm({ title, fields, values = {}, onSave, onDelete, deleteLabel, deleteConfirm }) {
+    const f = fields.map(fd => {
+      if (fd.sep) return `<div class="sep label">${esc(fd.sep)}</div>`;
+      const id = 'f_' + fd.key, v = values[fd.key] ?? fd.def ?? '';
+      const cls = 'f' + (fd.full ? ' full' : '') + (fd.type === 'checkbox' ? ' check' : '');
+      let input;
+      if (fd.type === 'select') input = `<select id="${id}" name="${fd.key}">${fd.options.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+      else if (fd.type === 'textarea') input = `<textarea id="${id}" name="${fd.key}" placeholder="${esc(fd.ph || '')}">${esc(v)}</textarea>`;
+      else if (fd.type === 'checkbox') return `<div class="${cls}"><input type="checkbox" id="${id}" name="${fd.key}"${v ? ' checked' : ''}><label for="${id}">${esc(fd.label)}</label></div>`;
+      else input = `<input id="${id}" name="${fd.key}" type="${fd.type || 'text'}" value="${esc(v)}" placeholder="${esc(fd.ph || '')}"${fd.list ? ` list="${id}_l"` : ''}${fd.req ? ' required' : ''}${fd.type === 'number' ? ' step="0.1" inputmode="decimal"' : ''}>${fd.list ? `<datalist id="${id}_l">${fd.list.map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : ''}`;
+      return `<div class="${cls}"><label for="${id}">${esc(fd.label)}</label>${input}${fd.help ? `<span class="hint">${esc(fd.help)}</span>` : ''}</div>`;
+    }).join('');
+    dform.innerHTML = `<div class="dh"><h3 id="dlgTitle">${esc(title)}</h3><button class="btn ghost sm" value="cancel" formnovalidate aria-label="Fermer">✕</button></div>
+      <div class="db">${f}</div>
+      <div class="df">${onDelete ? `<button type="button" class="btn danger" id="dDel">${esc(deleteLabel || 'Supprimer')}</button>` : ''}<span class="spacer"></span>
+      <button class="btn" value="cancel" formnovalidate>Annuler</button><button class="btn primary" value="ok">Enregistrer</button></div>`;
+    dform.onsubmit = e => {
+      if (e.submitter && e.submitter.value !== 'ok') return;
+      const out = {};
+      fields.forEach(fd => { if (fd.sep) return; const el = dform.elements[fd.key]; out[fd.key] = fd.type === 'checkbox' ? el.checked : (fd.type === 'number' ? (el.value === '' ? '' : Number(String(el.value).replace(',', '.'))) : el.value.trim()); });
+      onSave(out);
+    };
+    if (onDelete) $('#dDel').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { dlg.close(); onDelete(); } else { b.dataset.sure = 1; b.textContent = 'Confirmer la suppression'; b.classList.add('primary'); } };
+    if (!dlg.open) dlg.showModal();
+    const first = dform.querySelector('.db input,.db select'); if (first) first.focus();
+  }
+
+  // ---------- pet forms ----------
+  const petFields = sp => [
+    { key: 'name', label: 'Nom', req: true },
+    { key: 'species', label: 'Espèce', type: 'select', options: SPECIES },
+    { key: 'speciesOther', label: 'Nom de l\u2019espèce', list: SPECIES_SUGG, ph: 'ex. chèvre naine, poule, gerbille', help: 'Affiché à la place de « Autre »' },
+    { key: 'breed', label: 'Race', list: breedsFor(sp), ph: 'Tape les premières lettres', help: 'Choisis dans la liste ou saisis librement' },
+    { key: 'sex', label: 'Sexe', type: 'select', options: ['—', 'Femelle', 'Mâle'] },
+    { key: 'birth', label: 'Date de naissance', type: 'date' },
+    { key: 'color', label: 'Robe / couleur', list: colorsFor(sp), ph: 'Choisis ou saisis' },
+    { key: 'chip', label: 'N° de puce (I-CAD)', ph: '250 26 9 xxxxxxxxx', help: '15 chiffres, commence par 250 en France' },
+    { key: 'tattoo', label: 'Tatouage' },
+    { key: 'passport', label: 'N° passeport européen' },
+    { key: 'weight', label: 'Poids actuel (kg)', type: 'number' },
+    { key: 'sterilized', label: 'Stérilisé(e) / castré(e)', type: 'select', options: STERI },
+    { key: 'insurance', label: 'Assurance / mutuelle', full: true, ph: 'Compagnie + n° de contrat' },
+    { key: 'food', label: 'Alimentation', full: true, ph: 'Croquettes, ration quotidienne…' },
+    { key: 'allergies', label: 'Allergies / intolérances', full: true },
+    { key: 'treatments', label: 'Traitements en cours', full: true },
+    { key: 'notes', label: 'Notes', type: 'textarea', full: true },
+    { sep: 'Son avatar en pixels' },
+    { key: 'shape', label: 'Forme de la tête', type: 'select', options: ['Automatique', ...Object.keys(shapesFor(sp) || {})], help: 'Déduite de la race' },
+    { key: 'coat', label: 'Couleurs', type: 'select', options: ['Automatique', ...Object.keys(coatsFor(sp))], help: 'Déduites de la robe' }
+  ];
+  // création : juste de quoi reconnaître l'animal et calculer ses rappels ; le reste viendra ensuite
+  const QUICK = ['name', 'species', 'speciesOther', 'breed', 'birth'];
+  // races et coloris suivent l'espèce choisie dans le formulaire
+  function wireBreedList() {
+    const sp = dform.elements.species, dl = document.getElementById('f_breed_l'), co = dform.elements.coat;
+    if (!sp) return;
+    const other = document.getElementById('f_speciesOther');
+    const toggleOther = () => {
+      if (other) other.closest('.f').hidden = !isOtherSp(sp.value);
+      const sh0 = dform.elements.shape; if (sh0) sh0.closest('.f').hidden = !shapesFor(sp.value);
+    };
+    toggleOther();
+    sp.addEventListener('change', toggleOther);
+    sp.addEventListener('change', () => {
+      if (dl) dl.innerHTML = breedsFor(sp.value).map(o => `<option value="${esc(o)}">`).join('');
+      const b = dform.elements.breed;
+      if (b && b.value && !breedsFor(sp.value).includes(b.value)) b.value = '';
+      if (co) co.innerHTML = ['Automatique', ...Object.keys(coatsFor(sp.value))].map(o => `<option>${esc(o)}</option>`).join('');
+      const sh = dform.elements.shape;
+      if (sh) { sh.innerHTML = ['Automatique', ...Object.keys(shapesFor(sp.value) || {})].map(o => `<option>${esc(o)}</option>`).join(''); sh.closest('.f').hidden = !shapesFor(sp.value); }
+      const cl = document.getElementById('f_color_l');
+      if (cl) cl.innerHTML = colorsFor(sp.value).map(o => `<option value="${esc(o)}">`).join('');
+    });
+  }
+  // stérilisation : « Non » seulement si on l'a dit, jamais par défaut
+  const STERI = ['Non renseigné', 'Oui', 'Non'];
+  const steri = v => v === true || v === 'Oui' ? 'Oui' : v === 'Non' ? 'Non' : '';
+  const cleanCoat = v => ({ ...v, coat: v.coat === 'Automatique' ? '' : v.coat, shape: v.shape === 'Automatique' ? '' : v.shape, ...('sterilized' in v ? { sterilized: steri(v.sterilized) } : {}) });
+  function newPet() {
+    openForm({ title: 'Nouvel animal', fields: petFields('Chien').filter(f => QUICK.includes(f.key)), values: { species: 'Chien' }, onSave: v => {
+      const p = { id: uid(), createdAt: Date.now(), sex: '—', ...v, vaccines: [], soins: [], vet: {} };
+      const hasVax = vaxList(p.species).length > 0;
+      S.cur = p.id; S.tab = hasVax ? 'vaccins' : 'fiche'; saveUi(); savePet(p);
+      toast(hasVax ? 'Fiche créée. Recopie ses vaccins depuis le passeport.' : 'Fiche créée');
+    } });
+    wireBreedList();
+  }
+  function editPet(p) {
+    openForm({ title: 'Modifier la fiche', fields: petFields(p.species), values: { ...p, coat: p.coat || 'Automatique', shape: p.shape || 'Automatique', sterilized: steri(p.sterilized) || STERI[0] }, onSave: v => { savePet({ ...p, ...cleanCoat(v), example: false }); toast('Fiche enregistrée'); },
+      onDelete: () => { deletePet(p.id); toast('Fiche supprimée'); }, deleteLabel: 'Supprimer la fiche', deleteConfirm: 'Supprimer définitivement la fiche de ' + (p.name || 'cet animal') + ' ? Vaccins, soins, journal et dépenses partent avec elle.' });
+    wireBreedList();
+  }
+  function editVax(p, v, preset) {
+    // nouvelle saisie : la date vient de la vignette, jamais d'aujourd'hui par défaut (sauf « Fait ✓ » qui la fournit)
+    const isNew = !v; v = v || { date: '', interval: 'auto', ...(preset || {}) };
+    openForm({ title: isNew ? 'Ajouter un vaccin' : 'Modifier le vaccin', values: v, fields: [
+      { key: 'name', label: 'Vaccin', req: true, full: true, list: vaxList(p.species).map(x => x.n), ph: 'Choisis ou saisis' },
+      { key: 'date', label: 'Date d’injection (sur la vignette)', type: 'date', req: true },
+      { key: 'primo', label: 'Primo-vaccination (premières injections)', type: 'checkbox', full: true },
+      { key: 'interval', label: 'Prochain rappel', type: 'select', options: INTERVALS.map(i => i[1]) },
+      { key: 'next', label: 'Date de rappel', type: 'date' },
+      { key: 'lot', label: 'N° de lot (vignette)' },
+      { key: 'cost', label: 'Coût (€)', type: 'number', help: 'Remonte dans les dépenses' },
+      { key: 'product', label: 'Nom commercial', ph: 'ex. Nobivac, Eurican…' },
+      { key: 'by', label: 'Vétérinaire', full: true, def: p.vet?.doctor || '' }
+    ], onSave: o => {
+      o.interval = (INTERVALS.find(i => i[1] === o.interval) || INTERVALS[0])[0];
+      if (o.interval !== 'libre' || !o.next) o.next = suggestNext(p.species, o.name, o.date, o.interval, o.primo) || o.next;
+      const list = [...(p.vaccines || [])];
+      if (isNew) list.push({ id: uid(), ...o }); else list[list.findIndex(x => x.id === v.id)] = { ...v, ...o };
+      savePet({ ...p, vaccines: list }); toast(isNew ? 'Vaccin ajouté' : 'Vaccin mis à jour');
+    }, onDelete: isNew ? null : () => savePet({ ...p, vaccines: p.vaccines.filter(x => x.id !== v.id) }),
+      deleteLabel: 'Supprimer ce vaccin', deleteConfirm: 'Supprimer l’injection « ' + (v.name || 'vaccin') + ' » du ' + fmt(v.date) + ' ?' });
+    // interval select carries labels; preselect the stored value and keep the date in sync
+    const f = dform.elements;
+    const lab = (INTERVALS.find(i => i[0] === (v.interval || 'auto')) || INTERVALS[0])[1];
+    f.interval.value = lab;
+    const help = document.createElement('span');
+    help.className = 'hint'; f.interval.parentNode.appendChild(help);
+    const sync = () => {
+      const code = (INTERVALS.find(i => i[1] === f.interval.value) || INTERVALS[0])[0];
+      const name = f.name.value.trim(), r = vaxRule(p.species, name);
+      const unknown = code === 'auto' && name && !r && !f.primo.checked;
+      const mustChoose = code === 'auto' && r && r.ask && !f.primo.checked;
+      const seen = r && vaxKey(r.n) !== vaxKey(name) ? 'Reconnu : ' + r.n + '. ' : '';
+      help.textContent = code === 'libre' ? 'Saisis la date toi-même.'
+        : !name ? 'Choisis le vaccin : le rappel se calcule ensuite.'
+        : unknown ? 'Ce vaccin n’est pas dans le calendrier : choisis la durée du rappel d’après le passeport.'
+        : mustChoose ? seen + 'Selon le vaccin, ce rappel se fait à 1 an ou à 3 ans. Choisis « Dans 1 an » ou « Dans 3 ans » d’après la date inscrite sur le passeport.'
+        : r ? seen + (f.primo.checked ? 'Primo-vaccination : rappel à 1 an. ' : 'Calendrier : rappel ' + everyTxt(r.m) + '. ') + (r.note || '')
+        : 'Primo-vaccination : rappel à 1 an.';
+      help.style.color = mustChoose || unknown ? 'var(--warn)' : '';
+      f.interval.setCustomValidity(mustChoose ? 'Choisis 1 an ou 3 ans d’après le passeport.' : unknown ? 'Choisis la durée du rappel.' : '');
+      if (mustChoose || unknown || !name) f.next.value = '';
+      else if (code !== 'libre') { const d = suggestNext(p.species, f.name.value, f.date.value, code, f.primo.checked); if (d) f.next.value = d; }
+    };
+    ['change', 'input'].forEach(ev => { f.name.addEventListener(ev, sync); f.date.addEventListener(ev, sync); });
+    f.interval.addEventListener('change', sync); f.primo.addEventListener('change', sync);
+    f.next.addEventListener('input', () => { if (document.activeElement === f.next) f.interval.value = 'Date que je choisis'; });
+    sync();
+  }
+  function renewVax(p, v) {
+    editVax(p, null, { name: v.name, product: v.product || '', lot: '', date: iso(today()), interval: v.interval || 'auto' });
+  }
+  // rappels qui ne collent pas au calendrier vaccinal
+  function vaxFix(p, v) {
+    if (!v.date || !v.next) return null;
+    const reco = suggestNext(p.species, v.name, v.date, v.interval && v.interval !== 'libre' ? v.interval : 'auto', v.primo);
+    if (!reco || v.interval === 'libre') return null;
+    const diff = Math.abs((parse(reco) - parse(v.next)) / 864e5);
+    return diff > 31 ? reco : null;
+  }
+  function editSoin(p, s) {
+    const isNew = !s; s = s || { date: iso(today()), type: 'Vermifuge' };
+    openForm({ title: isNew ? 'Ajouter un soin' : 'Modifier le soin', values: s, fields: [
+      { key: 'type', label: 'Type', type: 'select', options: SOINS },
+      { key: 'date', label: 'Date', type: 'date', req: true },
+      { key: 'detail', label: 'Produit / détail', full: true, ph: 'ex. Milbemax 1 cp, Bravecto…' },
+      { key: 'kg', label: 'Poids (kg)', type: 'number', help: 'Pour suivre la courbe de poids' },
+      { key: 'cost', label: 'Coût (€)', type: 'number', help: 'Remonte dans les dépenses' },
+      { key: 'next', label: 'Prochaine échéance', type: 'date' },
+      { key: 'note', label: 'Remarques', type: 'textarea', full: true }
+    ], onSave: o => {
+      const list = [...(p.soins || [])];
+      if (isNew) list.push({ id: uid(), ...o }); else list[list.findIndex(x => x.id === s.id)] = { ...s, ...o };
+      const upd = { ...p, soins: list };
+      if (o.kg !== '' && o.kg != null) { const latest = list.filter(x => x.kg !== '' && x.kg != null).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0]; if (latest) upd.weight = latest.kg; }
+      savePet(upd); toast(isNew ? 'Soin ajouté' : 'Soin mis à jour');
+    }, onDelete: isNew ? null : () => savePet({ ...p, soins: p.soins.filter(x => x.id !== s.id) }) });
+  }
+  function editVet(p) {
+    openForm({ title: 'Vétérinaire & cabinet', values: p.vet || {}, fields: [
+      { key: 'doctor', label: 'Vétérinaire référent', full: true, ph: 'Dr …' },
+      { sep: 'Cabinet' },
+      { key: 'clinic', label: 'Nom du cabinet / clinique', full: true },
+      { key: 'address', label: 'Adresse', full: true },
+      { key: 'phone', label: 'Téléphone', type: 'tel' },
+      { key: 'email', label: 'E-mail', type: 'email' },
+      { key: 'website', label: 'Site web / prise de RDV', full: true, ph: 'https://…' },
+      { key: 'hours', label: 'Horaires', type: 'textarea', full: true, ph: 'Lun–Ven 9h–19h\nSam 9h–12h' },
+      { key: 'emergency', label: 'Urgences (nuit / week-end)', full: true, ph: 'Nom + téléphone' },
+      { key: 'emergencyPhone', label: 'Tél. urgences', type: 'tel' },
+      { key: 'clientNo', label: 'N° client au cabinet' }
+    ], onSave: o => { savePet({ ...p, vet: o }); toast('Infos vétérinaire enregistrées'); } });
+  }
+  function editPlace(pl) {
+    const isNew = !pl; pl = pl || { cat: 'Parc à chiens' };
+    openForm({ title: isNew ? 'Ajouter une adresse' : 'Modifier l’adresse', values: pl, fields: [
+      { key: 'name', label: 'Nom', req: true, full: true },
+      { key: 'cat', label: 'Catégorie', type: 'select', options: CATS.map(c => c.n) },
+      { key: 'address', label: 'Adresse / ville' },
+      { key: 'note', label: 'Note perso', type: 'textarea', full: true, ph: 'Clôturé, point d’eau, gamelle à dispo…' }
+    ], onSave: o => {
+      const items = [...(S.lieux.items || [])];
+      if (isNew) items.push({ id: uid(), ...o }); else items[items.findIndex(x => x.id === pl.id)] = { ...pl, ...o };
+      S.lieux = { ...S.lieux, items }; saveLieux(); toast('Adresse enregistrée');
+    }, onDelete: isNew ? null : () => { S.lieux = { ...S.lieux, items: S.lieux.items.filter(x => x.id !== pl.id) }; saveLieux(); } });
+  }
+
+  // ---------- documents (pièces jointes) ----------
+  const DOCK = ['Ordonnance', 'Compte rendu', 'Radio / imagerie', 'Analyse', 'Certificat', 'Facture', 'Autre'];
+  const MIMES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+  const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file'; fileInput.accept = '.pdf,image/*'; fileInput.multiple = true; fileInput.hidden = true;
+  document.body.appendChild(fileInput);
+  let uploadTarget = null;
+  // réduit une photo à <max> px de côté pour qu'elle tienne dans le stockage du navigateur
+  const shrink = (file, max) => new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => { const img = new Image(); img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.7));
+    }; img.onerror = rej; img.src = fr.result; };
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
+  function pickDocs(petId, kind, extra) { uploadTarget = { petId, kind: kind || 'Ordonnance', ...(extra || {}) }; fileInput.value = ''; fileInput.accept = extra && extra.mode ? 'image/*' : '.pdf,image/*'; fileInput.click(); }
+  fileInput.addEventListener('change', async () => {
+    const files = [...fileInput.files]; if (!files.length || !uploadTarget) return;
+    const p = S.pets.find(x => x.id === uploadTarget.petId); if (!p) return;
+    // version de test : pas de stockage de fichiers, les photos sont réduites et gardées dans le navigateur
+    if (!S.assets) {
+      if (uploadTarget.mode !== 'photo' && uploadTarget.mode !== 'journal') { toast('Import de documents indisponible dans la version de test.'); uploadTarget = null; return; }
+      const imgs = files.filter(f => /^image\//.test(f.type)).slice(0, 3);
+      if (!imgs.length) { toast('Choisis une photo (JPEG ou PNG).'); uploadTarget = null; return; }
+      try {
+        const urls = [];
+        for (const f of imgs) urls.push(await shrink(f, uploadTarget.mode === 'photo' ? 360 : 420));
+        const cur = S.pets.find(x => x.id === uploadTarget.petId);
+        if (uploadTarget.mode === 'photo') savePet({ ...cur, photoId: urls[0] });
+        else savePet({ ...cur, journal: (cur.journal || []).map(j => j.id === uploadTarget.journalId ? { ...j, photos: [...(j.photos || []), ...urls].slice(0, 3) } : j) });
+        toast('Photo enregistrée sur cet appareil');
+      } catch (e) { toast('Photo illisible, réessaie avec une autre.'); }
+      uploadTarget = null; return;
+    }
+    toast(files.length > 1 ? 'Import de ' + files.length + ' fichiers…' : 'Import en cours…');
+    const added = [];
+    for (const f of files) {
+      const ext = (f.name.split('.').pop() || '').toLowerCase();
+      const type = MIMES[ext] || (f.type && f.type !== 'application/octet-stream' ? f.type : '');
+      if (!type) { toast('Format non pris en charge : ' + f.name); continue; }
+      if (f.size > 20 * 1024 * 1024) { toast(f.name + ' dépasse 20 Mo.'); continue; }
+      try {
+        const r = await S.assets.upload(f, { type });
+        added.push({ id: uid(), assetId: r.id, name: f.name, kind: uploadTarget.kind, mime: r.contentType, size: r.sizeBytes, date: iso(today()), addedAt: Date.now() });
+      } catch (e) {
+        const msg = { too_large: 'Fichier trop lourd (20 Mo max).', unsupported_type: 'Format non accepté : PDF ou image.', quota_or_state: 'Stockage plein.', rate_limited: 'Trop d’imports d’un coup, réessaie dans un instant.' }[e && e.code];
+        toast(msg || 'Import impossible : ' + f.name);
+      }
+    }
+    if (added.length) {
+      const cur = S.pets.find(x => x.id === uploadTarget.petId);
+      if (uploadTarget.mode === 'photo') { savePet({ ...cur, photoId: added[0].assetId }); toast('Photo enregistrée'); }
+      else if (uploadTarget.mode === 'journal') {
+        const jl = (cur.journal || []).map(j => j.id === uploadTarget.journalId ? { ...j, photos: [...(j.photos || []), ...added.map(a => a.assetId)] } : j);
+        savePet({ ...cur, journal: jl }); toast(added.length > 1 ? 'Photos ajoutées' : 'Photo ajoutée');
+      } else { savePet({ ...cur, docs: [...(cur.docs || []), ...added] }); toast(added.length + ' document' + (added.length > 1 ? 's ajoutés' : ' ajouté')); }
+    }
+    uploadTarget = null;
+  });
+  function editDoc(p, d) {
+    openForm({ title: 'Document', values: d, fields: [
+      { key: 'name', label: 'Nom', req: true, full: true },
+      { key: 'kind', label: 'Type', type: 'select', options: DOCK },
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'note', label: 'Note', type: 'textarea', full: true }
+    ], onSave: o => { savePet({ ...p, docs: p.docs.map(x => x.id === d.id ? { ...x, ...o } : x) }); toast('Document mis à jour'); },
+      onDelete: async () => {
+        savePet({ ...p, docs: p.docs.filter(x => x.id !== d.id) });
+        if (S.assets && d.assetId) { try { await S.assets.delete(d.assetId); } catch (e) {} }
+      }, deleteLabel: 'Supprimer le document' });
+  }
+  function docsHtml(p) {
+    const list = [...(p.docs || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (BETA) return `<div class="card"><div class="sechead" style="margin-bottom:10px"><h3>Documents</h3></div>
+      <div class="hint">Dans la vraie version, tu importes ici les ordonnances, comptes rendus, radios et certificats, en PDF ou en photo. La version de test ne stocke pas de fichiers : dis-moi si c’est une fonction que tu utiliserais.</div></div>`;
+    return `<div class="card"><div class="sechead" style="margin-bottom:10px"><h3>Documents</h3><button class="btn primary sm" data-act="addDoc">+ Importer</button></div>
+      ${list.length ? `<div class="list">${list.map(d => `<div class="row">${d.mime && d.mime.startsWith('image/') ? `<a class="ic thumb" href="${esc(mediaUrl(d.assetId))}" target="_blank" rel="noopener"><img src="${esc(mediaUrl(d.assetId))}" alt=""></a>` : `<span class="ic doc">PDF</span>`}
+        <div class="main"><div class="t">${esc(d.name)}</div><div class="s">${esc(d.kind)}${d.date ? ' · ' + fmt(d.date) : ''} · ${kb(d.size || 0)}${d.note ? ' · ' + esc(d.note) : ''}</div></div>
+        <a class="btn sm" target="_blank" rel="noopener" href="${esc(mediaUrl(d.assetId))}">Ouvrir</a>
+        <button class="btn ghost sm" data-doc="${esc(d.id)}">Modifier</button></div>`).join('')}</div>`
+        : `<div class="hint">Ordonnances, comptes rendus, radios, résultats d’analyses, certificats : importe un PDF ou une photo, il reste attaché à la fiche de ${esc(p.name)}.</div>`}
+    </div>`;
+  }
+
+  // ---------- dépenses ----------
+  const soinCat = t =>
+    /Assurance/i.test(t) ? 'Assurance'
+    : /Toilettage/i.test(t) ? 'Toilettage'
+    : /Vermifuge|Antiparasitaire|Traitement/i.test(t) ? 'Médicaments'
+    : /Pension|garde/i.test(t) ? 'Pension / garde'
+    : /Passeport|Permis|I-CAD/i.test(t) ? 'Autre'
+    : 'Vétérinaire';
+  function expensesOf(p) {
+    const out = (p.depenses || []).map(d => ({ ...d, src: 'saisie' }));
+    (p.vaccines || []).forEach(v => { if (v.cost) out.push({ id: 'v' + v.id, date: v.date, cat: 'Vaccins', label: v.name, amount: +v.cost, src: 'vaccin' }); });
+    (p.soins || []).forEach(s => { if (s.cost) out.push({ id: 's' + s.id, date: s.date, cat: soinCat(s.type || ''), label: s.type + (s.detail ? ' — ' + s.detail : ''), amount: +s.cost, src: 'soin' }); });
+    return out.filter(x => x.amount > 0 && x.date).sort((a, b) => b.date.localeCompare(a.date));
+  }
+  function editExpense(p, d) {
+    const isNew = !d; d = d || { date: iso(today()), cat: 'Vétérinaire' };
+    openForm({ title: isNew ? 'Ajouter une dépense' : 'Modifier la dépense', values: d, fields: [
+      { key: 'label', label: 'Intitulé', req: true, full: true, ph: 'ex. consultation + radio' },
+      { key: 'amount', label: 'Montant (€)', type: 'number', req: true },
+      { key: 'date', label: 'Date', type: 'date', req: true },
+      { key: 'cat', label: 'Catégorie', type: 'select', options: EXPC },
+      { key: 'note', label: 'Note', full: true }
+    ], onSave: o => {
+      const list = [...(p.depenses || [])];
+      if (isNew) list.push({ id: uid(), ...o }); else list[list.findIndex(x => x.id === d.id)] = { ...d, ...o };
+      savePet({ ...p, depenses: list }); toast(isNew ? 'Dépense ajoutée' : 'Dépense mise à jour');
+    }, onDelete: isNew ? null : () => savePet({ ...p, depenses: p.depenses.filter(x => x.id !== d.id) }) });
+  }
+  // 12 derniers mois, barres — une seule série, couleur d'accent, valeur au survol
+  const MOIS = ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'août', 'sep', 'oct', 'nov', 'déc'];
+  function monthsChart(items) {
+    const now = today(), keys = [], labels = [];
+    for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); keys.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); labels.push(MOIS[d.getMonth()]); }
+    const vals = keys.map(k => items.filter(x => (x.date || '').slice(0, 7) === k).reduce((s, x) => s + x.amount, 0));
+    const max = Math.max(...vals, 1);
+    const W = 320, H = 96, gap = 5, bw = (W - gap * 11) / 12;
+    const bars = vals.map((v, i) => {
+      const h = v ? Math.max(3, (v / max) * (H - 22)) : 0, x = i * (bw + gap), y = H - 18 - h;
+      return `${v ? `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--accent)"><title>${labels[i]} : ${eur(v)}</title></rect>` : ''}
+        <text x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="8" fill="var(--ink-3)">${labels[i]}</text>`;
+    }).join('');
+    const top = Math.max(...vals);
+    return `<div class="chart"><div class="chead"><span class="label">12 derniers mois</span><span class="hint">max ${eur(top)}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="110" role="img" aria-label="${esc('Dépenses des 12 derniers mois : ' + vals.map((v, i) => labels[i] + ' ' + eur(v)).join(', '))}">
+        <line x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}" stroke="var(--line)" stroke-width="1"/>${bars}</svg></div>`;
+  }
+  function expensesHtml(p) {
+    const items = expensesOf(p);
+    const yStart = iso(new Date(today().getFullYear(), 0, 1));
+    const y12 = new Date(today()); y12.setFullYear(y12.getFullYear() - 1);
+    const tot12 = items.filter(x => x.date >= iso(y12)).reduce((s, x) => s + x.amount, 0);
+    const totY = items.filter(x => x.date >= yStart).reduce((s, x) => s + x.amount, 0);
+    const byCat = {}; items.filter(x => x.date >= iso(y12)).forEach(x => { byCat[x.cat || 'Autre'] = (byCat[x.cat || 'Autre'] || 0) + x.amount; });
+    const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    const maxCat = cats.length ? cats[0][1] : 1;
+    return `<div class="card"><div class="sechead" style="margin-bottom:10px"><h3>Dépenses</h3><button class="btn primary sm" data-act="addExpense">+ Ajouter</button></div>
+      ${items.length ? `<div class="figs">
+          <div class="fig"><span class="label">12 derniers mois</span><span class="big mono">${eur(tot12)}</span></div>
+          <div class="fig"><span class="label">Depuis janvier</span><span class="big mono">${eur(totY)}</span></div>
+          <div class="fig"><span class="label">Moyenne / mois</span><span class="big mono">${eur(tot12 / 12)}</span></div>
+        </div>
+        ${monthsChart(items)}
+        <div class="cats-bars">${cats.map(([c, v]) => `<div class="cb"><span class="n">${esc(c)}</span><span class="bar"><span style="width:${Math.max(4, (v / maxCat) * 100)}%"></span></span><span class="v mono">${eur(v)}</span></div>`).join('')}</div>
+        <div class="list" style="margin-top:12px">${items.slice(0, 8).map(d => `<div class="row"><div class="main"><div class="t">${esc(d.label)}</div><div class="s">${esc(d.cat || 'Autre')}${d.src !== 'saisie' ? ' · depuis ' + esc(d.src) : ''}</div></div><span class="when">${fmt(d.date)}</span><span class="mono" style="font-weight:600">${eur(d.amount)}</span>${d.src === 'saisie' ? `<button class="btn ghost sm" data-exp="${esc(d.id)}">Modifier</button>` : ''}</div>`).join('')}</div>`
+        : `<div class="hint">Note ce que coûte ${esc(p.name)} : consultations, croquettes, assurance, toilettage. Les vaccins et les soins où tu renseignes un coût remontent ici automatiquement.</div>`}
+    </div>`;
+  }
+
+  // ---------- journal de santé ----------
+  const SEV = [['1', 'À surveiller'], ['2', 'Gênant'], ['3', 'Inquiétant']];
+  function editJournal(p, j) {
+    const isNew = !j; j = j || { date: iso(today()), sev: 'À surveiller' };
+    openForm({ title: isNew ? 'Noter un symptôme' : 'Modifier l’entrée', values: j, fields: [
+      { key: 'title', label: 'Symptôme observé', req: true, full: true, ph: 'ex. boiterie patte arrière gauche' },
+      { key: 'date', label: 'Date', type: 'date', req: true },
+      { key: 'sev', label: 'Gravité ressentie', type: 'select', options: SEV.map(s => s[1]) },
+      { key: 'note', label: 'Détail', type: 'textarea', full: true, ph: 'Depuis quand, dans quelles circonstances, ce qui améliore ou aggrave…' },
+      { key: 'done', label: 'Résolu', type: 'checkbox', full: true }
+    ], onSave: o => {
+      const list = [...(p.journal || [])];
+      if (isNew) list.push({ id: uid(), ...o }); else list[list.findIndex(x => x.id === j.id)] = { ...j, ...o };
+      savePet({ ...p, journal: list }); toast(isNew ? 'Entrée ajoutée' : 'Entrée mise à jour');
+    }, onDelete: isNew ? null : () => savePet({ ...p, journal: p.journal.filter(x => x.id !== j.id) }) });
+  }
+  function journalHtml(p) {
+    const list = [...(p.journal || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const sevCls = s => s === 'Inquiétant' ? 'bad' : s === 'Gênant' ? 'warn' : 'none';
+    return `<div class="card"><div class="sechead" style="margin-bottom:10px"><h3>Journal de santé</h3><button class="btn primary sm" data-act="addJournal">+ Noter un symptôme</button></div>
+      ${list.length ? `<div class="list">${list.map(j => `<div class="row jrow"><div class="main"><div class="t">${esc(j.title)}${j.done ? ' <span class="pill ok">Résolu</span>' : ''}</div><div class="s">${esc(j.note || '')}</div>
+        ${(j.photos || []).length ? `<div class="thumbs">${j.photos.map(a => `<a href="${esc(mediaUrl(a))}" target="_blank" rel="noopener"><img src="${esc(mediaUrl(a))}" alt="Photo du ${fmt(j.date)}"></a>`).join('')}</div>` : ''}</div>
+        <span class="pill ${sevCls(j.sev)}">${esc(j.sev || '')}</span><span class="when">${fmt(j.date)}</span>
+        <button class="btn ghost sm" data-jphoto="${esc(j.id)}">+ Photo</button><button class="btn ghost sm" data-journal="${esc(j.id)}">Modifier</button></div>`).join('')}</div>`
+        : `<div class="hint">Note ce que tu observes au jour le jour : boiterie, grattage, vomissement, perte d’appétit. Le journal part dans le PDF remis au vétérinaire, qui voit l’évolution au lieu d’un souvenir.</div>`}
+    </div>`;
+  }
+
+  const KINDS = ['Promo', 'Événement', 'Info', 'Rappel'];
+  const kindLabel = k => k === 'Rappel' ? 'Rappel produit' : k;
+  function editActu(a) {
+    const isNew = !a; a = a || { kind: 'Promo', date: iso(today()) };
+    openForm({ title: isNew ? 'Ajouter une actu' : 'Modifier l’actu', values: a, fields: [
+      { key: 'title', label: 'Titre', req: true, full: true, ph: 'ex. −20 % sur les croquettes' },
+      { key: 'kind', label: 'Type', type: 'select', options: KINDS },
+      { key: 'brand', label: 'Enseigne', list: (S.lieux.brands || []).map(b => b.name).concat((S.lieux.items || []).map(i => i.name)), ph: 'Choisis ou saisis' },
+      { key: 'date', label: 'Début', type: 'date' },
+      { key: 'end', label: 'Fin', type: 'date' },
+      { key: 'place', label: 'Lieu', full: true, ph: 'Magasin, ville…' },
+      { key: 'url', label: 'Lien', full: true, ph: 'https://…' },
+      { key: 'note', label: 'Détail', type: 'textarea', full: true }
+    ], onSave: o => {
+      saveActu(isNew ? { id: uid(), addedAt: Date.now(), source: 'manuel', ...o } : { ...a, ...o });
+      toast(isNew ? 'Actu ajoutée' : 'Actu mise à jour');
+    }, onDelete: isNew ? null : () => deleteActu(a.id) });
+  }
+  function editBrand(b) {
+    const isNew = !b; b = b || {};
+    openForm({ title: isNew ? 'Suivre une enseigne' : 'Modifier l’enseigne', values: b, fields: [
+      { key: 'name', label: 'Enseigne', req: true, full: true, ph: 'ex. Maxi Zoo, Truffaut, la clinique…' },
+      { key: 'url', label: 'Site web', full: true, ph: 'https://…' },
+      { key: 'note', label: 'Ce qui t’intéresse', full: true, ph: 'Croquettes, accessoires, journées vaccination…' }
+    ], onSave: o => {
+      const brands = [...(S.lieux.brands || [])];
+      if (isNew) brands.push({ id: uid(), ...o }); else brands[brands.findIndex(x => x.id === b.id)] = { ...b, ...o };
+      S.lieux = { ...S.lieux, brands }; saveLieux(); toast('Enseigne suivie');
+    }, onDelete: isNew ? null : () => { S.lieux = { ...S.lieux, brands: S.lieux.brands.filter(x => x.id !== b.id) }; saveLieux(); } });
+  }
+
+  // ---------- carte de garde, QR, exports ----------
+  function editOwner() {
+    openForm({ title: 'Mes coordonnées', values: S.owner || {}, fields: [
+      { key: 'name', label: 'Nom', full: true },
+      { key: 'phone', label: 'Téléphone' },
+      { key: 'phone2', label: 'Autre téléphone (conjoint, proche)' },
+      { key: 'address', label: 'Adresse', full: true },
+      { key: 'email', label: 'E-mail', type: 'email', full: true }
+    ], onSave: o => { S.owner = o; saveOwner(); toast('Coordonnées enregistrées'); } });
+  }
+  function sitterText(p) {
+    const v = p.vet || {}, o = S.owner || {};
+    return [
+      'CARNET PATTE — ' + (p.name || ''),
+      [speciesLabel(p), p.breed].filter(Boolean).join(' · '),
+      p.birth ? 'Né(e) le ' + fmt(p.birth) : '',
+      p.chip ? 'Puce ' + p.chip : '',
+      p.allergies ? 'Allergies : ' + p.allergies : '',
+      p.treatments ? 'Traitements : ' + p.treatments : '',
+      p.food ? 'Alimentation : ' + p.food : '',
+      [v.doctor, v.clinic].filter(Boolean).length ? 'Véto : ' + [v.doctor, v.clinic].filter(Boolean).join(', ') : '',
+      v.phone ? 'Tél véto : ' + v.phone : '',
+      v.emergencyPhone ? 'Urgences : ' + v.emergencyPhone : '',
+      o.name ? 'Propriétaire : ' + o.name : '',
+      o.phone ? 'Tél : ' + o.phone : '',
+      o.phone2 ? 'Autre tél : ' + o.phone2 : ''
+    ].filter(Boolean).join('\n').slice(0, 900);
+  }
+  function qrDataUrl(text, size) {
+    if (!window.QRious) return null;
+    const c = document.createElement('canvas');
+    try { new window.QRious({ element: c, value: text, size: size || 480, level: 'M', padding: 8, background: '#ffffff', foreground: '#111111' }); return c.toDataURL('image/png'); }
+    catch (e) { return null; }
+  }
+  function openPanel(title, html, foot) {
+    dform.innerHTML = `<div class="dh"><h3 id="dlgTitle">${esc(title)}</h3><button class="btn ghost sm" value="cancel" formnovalidate aria-label="Fermer">✕</button></div>
+      <div class="db" style="grid-template-columns:1fr">${html}</div>
+      <div class="df">${foot || ''}<span class="spacer"></span><button class="btn" value="cancel" formnovalidate>Fermer</button></div>`;
+    dform.onsubmit = null;
+    if (!dlg.open) dlg.showModal();
+  }
+  function showQR(p) {
+    const txt = sitterText(p), url = qrDataUrl(txt, 520);
+    const missing = !(S.owner && S.owner.phone) ? '<div class="hint">Ajoute ton téléphone pour qu’il figure sur la carte.</div>' : '';
+    openPanel('Carte de garde — ' + (p.name || ''),
+      `${url ? `<img src="${url}" alt="QR code de la carte de garde" style="width:220px;height:220px;align-self:center;border-radius:12px;background:#fff;padding:8px">`
+        : '<div class="hint">QR indisponible pour le moment.</div>'}
+       <div class="hint">Scanné avec l’appareil photo d’un téléphone, ce QR affiche les informations ci-dessous. À laisser au pet-sitter, à la pension ou à coller sur le sac de transport.</div>
+       <pre class="qrtxt">${esc(txt)}</pre>${missing}`,
+      `<button type="button" class="btn" data-act="owner">Mes coordonnées</button><button type="button" class="btn primary" data-act="pdfGarde">Enregistrer en PDF</button>`);
+  }
+  async function saveFile(name, data) {
+    // hors de l'environnement Claude : téléchargement classique du navigateur
+    if (!S.downloads) {
+      try {
+        const type = /\.json$/.test(name) ? 'application/json' : /\.ics$/.test(name) ? 'text/calendar' : 'application/octet-stream';
+        const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+        const a = Object.assign(document.createElement('a'), { href: url, download: name, hidden: true });
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        toast('Téléchargé : ' + name);
+      } catch (e) { toast('Téléchargement bloqué par le navigateur. Ouvre Carnet Patte dans Chrome ou Safari et réessaie.'); }
+      return;
+    }
+    try { await S.downloads.save({ filename: name, data }); toast('Fichier enregistré'); }
+    catch (e) {
+      if (e && e.code === 'declined') return;
+      toast(e && e.code === 'too_large' ? 'Fichier trop lourd.' : 'Enregistrement impossible.');
+    }
+  }
+  function pdfDoc() {
+    if (!window.jspdf) { toast('Générateur PDF non chargé, recharge la page.'); return null; }
+    return new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  }
+  function pdfGarde(p) {
+    const d = pdfDoc(); if (!d) return;
+    const v = p.vet || {}, o = S.owner || {};
+    d.setFillColor(30, 111, 92); d.rect(0, 0, 210, 26, 'F');
+    d.setTextColor(255); d.setFont('helvetica', 'bold'); d.setFontSize(18); d.text('Carte de garde — ' + (p.name || ''), 14, 16);
+    d.setTextColor(20); d.setFontSize(11);
+    const url = qrDataUrl(sitterText(p), 520);
+    if (url) d.addImage(url, 'PNG', 145, 34, 50, 50);
+    let y = 40;
+    const line = (l, val) => { if (!val) return; d.setFont('helvetica', 'bold'); d.text(l, 14, y); d.setFont('helvetica', 'normal'); d.text(String(val).slice(0, 70), 52, y); y += 7; };
+    line('Animal', [p.name, speciesLabel(p), p.breed].filter(Boolean).join(' · '));
+    line('Naissance', p.birth ? fmt(p.birth) + ' (' + age(p.birth) + ')' : '');
+    line('N° de puce', p.chip); line('Poids', p.weight ? p.weight + ' kg' : '');
+    line('Alimentation', p.food); line('Allergies', p.allergies || 'aucune connue'); line('Traitements', p.treatments || 'aucun');
+    y += 4; d.setDrawColor(200); d.line(14, y, 196, y); y += 8;
+    line('Vétérinaire', [v.doctor, v.clinic].filter(Boolean).join(', ')); line('Adresse', v.address); line('Téléphone', v.phone);
+    line('Urgences', [v.emergency, v.emergencyPhone].filter(Boolean).join(' · '));
+    y += 4; d.line(14, y, 196, y); y += 8;
+    line('Propriétaire', o.name); line('Téléphone', o.phone); line('Autre contact', o.phone2); line('E-mail', o.email);
+    d.setFontSize(9); d.setTextColor(120);
+    d.text('En cas de perte : déclarer sur filalapat.fr (fichier national I-CAD) avec le numéro de puce.', 14, 280);
+    saveFile('carte-garde-' + slug(p.name) + '.pdf', d.output('blob'));
+  }
+  const slug = s => (s || 'animal').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function pdfCarnet(p) {
+    const d = pdfDoc(); if (!d) return;
+    const v = p.vet || {};
+    let y = 0;
+    const page = () => { d.setFillColor(30, 111, 92); d.rect(0, 0, 210, 20, 'F'); d.setTextColor(255); d.setFont('helvetica', 'bold'); d.setFontSize(13); d.text('Carnet de santé — ' + (p.name || ''), 14, 13); d.setTextColor(20); y = 30; };
+    const need = h => { if (y + h > 280) { d.addPage(); page(); } };
+    const h2 = t => { need(16); d.setFont('helvetica', 'bold'); d.setFontSize(12); d.setTextColor(30, 111, 92); d.text(t, 14, y); d.setTextColor(20); y += 7; };
+    const row = (a, b, c) => { need(7); d.setFontSize(10); d.setFont('helvetica', 'normal'); d.text(String(a || '').slice(0, 46), 14, y); if (b) d.text(String(b).slice(0, 34), 105, y); if (c) d.text(String(c).slice(0, 30), 155, y); y += 6; };
+    const para = t => { d.setFontSize(10); d.setFont('helvetica', 'normal'); d.splitTextToSize(String(t), 182).forEach(l => { need(6); d.text(l, 14, y); y += 5; }); y += 2; };
+    page();
+    d.setFontSize(9); d.setTextColor(120); d.text('Édité le ' + fmt(iso(today())), 14, 24); d.setTextColor(20);
+    h2('Identité');
+    [['Espèce / race', [speciesLabel(p), p.breed].filter(Boolean).join(' · ')], ['Sexe', p.sex === '—' ? '' : p.sex], ['Naissance', p.birth ? fmt(p.birth) + ' (' + age(p.birth) + ')' : ''],
+     ['Robe', p.color], ['Stérilisé(e)', steri(p.sterilized)], ['N° de puce', p.chip], ['Tatouage', p.tattoo], ['Passeport', p.passport],
+     ['Poids', p.weight !== '' && p.weight != null ? p.weight + ' kg' : ''], ['Assurance', p.insurance], ['Alimentation', p.food],
+     ['Allergies', p.allergies], ['Traitements', p.treatments]].forEach(([a, b]) => { if (b) row(a, b); });
+    y += 3; h2('Vaccins');
+    row('Vaccin', 'Injection', 'Rappel');
+    (p.vaccines || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(x => row(x.name + (x.lot ? ' — lot ' + x.lot : ''), fmt(x.date), fmt(x.next)));
+    y += 3; h2('Soins');
+    (p.soins || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(s => row(s.type + (s.detail ? ' — ' + s.detail : '') + (s.kg ? ' — ' + s.kg + ' kg' : ''), fmt(s.date), s.next ? 'prochain ' + fmt(s.next) : ''));
+    if ((p.journal || []).length) {
+      y += 3; h2('Journal de santé');
+      p.journal.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(j => { row(j.title + (j.done ? ' (résolu)' : ''), fmt(j.date), j.sev); if (j.note) para('    ' + j.note); });
+    }
+    y += 3; h2('Vétérinaire');
+    [['Praticien', v.doctor], ['Cabinet', v.clinic], ['Adresse', v.address], ['Téléphone', v.phone], ['E-mail', v.email], ['Horaires', (v.hours || '').replace(/\n/g, ' · ')], ['Urgences', [v.emergency, v.emergencyPhone].filter(Boolean).join(' · ')]].forEach(([a, b]) => { if (b) row(a, b); });
+    if ((p.docs || []).length) { y += 3; h2('Documents attachés'); p.docs.forEach(x => row(x.name, x.kind, fmt(x.date))); para('Ces documents restent dans l’app ; ce PDF en donne la liste.'); }
+    saveFile('carnet-' + slug(p.name) + '.pdf', d.output('blob'));
+  }
+  function exportJson() {
+    const data = JSON.stringify({ app: 'Carnet Patte', exportedAt: new Date().toISOString(), owner: S.owner || {}, pets: S.pets, lieux: S.lieux, actus: S.actus }, null, 2);
+    saveFile('carnet-patte-' + iso(today()) + '.json', data);
+  }
+  function askRdv(p) {
+    const v = p.vet || {}, o = S.owner || {};
+    const subject = 'Demande de rendez-vous — ' + (p.name || '');
+    const body = ['Bonjour,', '',
+      'Je souhaite un rendez-vous pour ' + (p.name || '') + ', ' + [p.species, p.breed].filter(Boolean).join(' ') + (p.birth ? ', né(e) le ' + fmt(p.birth) : '') + (p.chip ? ' (puce ' + p.chip + ')' : '') + '.',
+      '', 'Motif : ', 'Disponibilités : ', '',
+      'Merci d’avance.', [o.name, o.phone].filter(Boolean).join(' — ')].join('\n');
+    const mail = v.email ? 'mailto:' + encodeURIComponent(v.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body) : '';
+    const sms = v.phone ? 'sms:' + String(v.phone).replace(/[^\d+]/g, '') + '?&body=' + encodeURIComponent('Bonjour, je souhaite un rendez-vous pour ' + (p.name || '') + '. ' + (o.name || '')) : '';
+    openPanel('Demander un rendez-vous',
+      `<div class="hint">Message prêt à envoyer au cabinet${v.clinic ? ' ' + esc(v.clinic) : ''}. Complète le motif et tes disponibilités.</div><pre class="qrtxt">${esc(body)}</pre>`,
+      `${mail ? `<a class="btn primary" href="${mail}">Envoyer par e-mail</a>` : ''}${sms ? `<a class="btn" href="${sms}">Par SMS</a>` : ''}${v.phone ? `<a class="btn" href="${tel(v.phone)}">Appeler</a>` : ''}`);
+  }
+  function welcome() {
+    openPanel('Bienvenue dans la version de test',
+      `<div class="hint">Carnet Patte est en test privé. Tu peux créer la fiche de ton animal, saisir ses vaccins et tout le reste : rien n’est envoyé nulle part.</div>
+       <div class="card" style="background:var(--sunk)"><strong>Tes données restent dans ce navigateur.</strong>
+         <div style="margin-top:6px">Elles ne sont visibles ni par moi ni par les autres testeurs, mais elles ne suivent pas d’un appareil à l’autre, et elles disparaissent si tu effaces les données du site. Pour les garder : <em>Fiche → Exporter mes données</em>.</div></div>
+       <div class="card"><strong>Ce qui manque exprès dans cette version</strong>
+         <div style="margin-top:6px">Pas d’import de documents. Dans une page Claude, ni localisation ni notifications : elles marchent dans la version installable (Accueil, puis « Activer les rappels » ; Lieux, puis « Me localiser »).</div></div>
+       <div class="hint">Le plus utile pour moi : dis-moi si une date de rappel de vaccin te paraît fausse, et ce que tu notes encore ailleurs malgré l’app.</div>`,
+      `<button type="button" class="btn primary" data-act="newPet">Créer la fiche de mon animal</button>`);
+  }
+  function shareHtml(p) {
+    if (BETA) return `<div class="card"><div class="sechead" style="margin-bottom:10px"><h3>Partager & sauvegarder</h3></div>
+      <div class="actions">
+        <button class="btn primary" data-act="qr">Carte de garde (QR)</button>
+        <button class="btn" data-act="pdfCarnet">Carnet en PDF</button>
+        <button class="btn" data-act="exportJson">Exporter mes données</button>
+        <button class="btn ghost" data-act="owner">Mes coordonnées</button>
+        <button class="btn ghost" data-act="welcome">À propos du test</button>
+      </div>
+      <div class="hint" style="margin-top:10px">Version de test : tes données vivent dans ce navigateur. Exporte-les de temps en temps, et garde le PDF si tu changes de téléphone.</div>
+    </div>`;
+    return `<div class="card"><div class="sechead" style="margin-bottom:10px"><h3>Partager & sauvegarder</h3></div>
+      <div class="actions">
+        <button class="btn primary" data-act="qr">Carte de garde (QR)</button>
+        <button class="btn" data-act="pdfCarnet">Carnet en PDF</button>
+        <button class="btn" data-act="exportJson">Exporter mes données</button>
+        <button class="btn ghost" data-act="owner">Mes coordonnées</button>
+      </div>
+      <div class="hint" style="margin-top:10px">Pour donner l’accès à quelqu’un : bouton <strong>Partager</strong> de la page, en haut. En « peut modifier », la personne complète le carnet avec toi et tout se synchronise. Sinon, la carte de garde et le PDF se transmettent à n’importe qui.</div>
+    </div>`;
+  }
+
+  // ---------- urgence ----------
+  // un seul endroit pour les moments de stress : animal perdu, véto de garde, carte de garde
+  function urgencePanel(focus) {
+    const p = pet(), v = (p && p.vet) || {}, o = S.owner || {};
+    const nm = p ? esc(p.name || 'ton animal') : 'ton animal';
+    const lost = p ? `<section class="urg" id="urgLost"><h4>${nm} est perdu${p.sex === 'Femelle' ? 'e' : ''}</h4>
+      <p class="calm">Respire : ${p.chip || p.tattoo ? 'il est identifié, donc un vétérinaire ou un refuge qui le recueille peut remonter jusqu’à toi' : 'agir vite et dans l’ordre donne les meilleures chances'}. Voici quoi faire, étape par étape.</p>
+      <ol class="steps">
+        <li><strong>Déclare la perte sur Filalapat</strong><span class="hint">Le service du fichier national I-CAD. Il te demandera le numéro de puce ou de tatouage.</span>
+          ${p.chip || p.tattoo ? `<span class="chipno"><span class="mono">${esc(p.chip || p.tattoo)}</span><button type="button" class="btn sm" data-copy="${esc(p.chip || p.tattoo)}">Copier</button></span>`
+            : `<span class="hint" style="color:var(--warn)">Numéro non renseigné : il figure sur le passeport et sur la carte I-CAD.</span>
+              <span class="chipno"><input id="urgChip" inputmode="numeric" placeholder="250 26 9 …" aria-label="Numéro de puce" style="max-width:220px"><button type="button" class="btn sm" data-act="saveChip">Enregistrer</button></span>`}
+          <a class="btn primary" target="_blank" rel="noopener" href="https://www.filalapat.fr/">Déclarer sur Filalapat ↗</a></li>
+        <li><strong>Appelle la fourrière et les refuges proches</strong><span class="hint">Un animal trouvé y est souvent déposé. La mairie te dira quelle fourrière couvre ta commune.</span>
+          <a class="btn" target="_blank" rel="noopener" href="${mapsQ('fourrière animale refuge' + whereQ())}">Fourrière et refuges ↗</a></li>
+        <li><strong>Préviens les vétérinaires du secteur</strong><span class="hint">Ils lisent la puce des animaux qu’on leur apporte.</span>
+          <a class="btn" target="_blank" rel="noopener" href="${mapsQ('vétérinaire' + whereQ())}">Vétérinaires proches ↗</a></li>
+        <li><strong>Imprime et partage une affiche</strong><span class="hint">${p.photoId ? 'Avec sa photo' : 'Ajoute une photo sur sa fiche pour qu’elle figure dessus'}${o.phone ? ' et ton téléphone.' : '. Renseigne ton téléphone dans Mes coordonnées.'}</span>
+          <span class="actions"><button type="button" class="btn" data-act="poster">Affiche « Perdu » en PDF</button>${o.phone ? '' : '<button type="button" class="btn ghost" data-act="owner">Ajouter mon téléphone</button>'}</span></li>
+      </ol></section>` : '';
+    const vet = `<section class="urg" id="urgVet"><h4>Urgence vétérinaire</h4>
+      <div class="actions">
+        ${v.emergencyPhone ? `<a class="btn primary" href="${tel(v.emergencyPhone)}">Appeler les urgences${v.emergency ? ' · ' + esc(v.emergency) : ''}</a>` : ''}
+        ${v.phone ? `<a class="btn${v.emergencyPhone ? '' : ' primary'}" href="${tel(v.phone)}">Appeler ${esc(v.clinic || 'le cabinet')}</a>` : ''}
+        <a class="btn" target="_blank" rel="noopener" href="${mapsQ('urgences vétérinaires 24h' + whereQ())}">Clinique de garde 24h/24 ↗</a>
+      </div>
+      ${!v.phone && !v.emergencyPhone && p ? `<span class="hint">Enregistre le numéro de ton cabinet et celui des urgences dans l’onglet Véto : ils apparaîtront ici.</span>` : ''}</section>`;
+    const sit = p ? `<section class="urg"><h4>Confier ${nm}</h4><span class="hint">Allergies, traitements, véto et tes numéros, lisibles par QR code.</span>
+      <div class="actions"><button type="button" class="btn" data-act="qr">Carte de garde</button></div></section>` : '';
+    const title = 'Urgence' + (p ? ' · ' + (p.name || '') : '');
+    if (focus === 'vet') return openPanel(title, vet + sit);
+    if (focus === 'lost' && p) return openPanel(title, lost + sit);
+    // d'abord une seule question, deux grosses réponses
+    openPanel(title, `<div class="urgpick">
+      <button type="button" class="urgopt" data-urg="vet"><strong>${nm} est malade ou blessé${p && p.sex === 'Femelle' ? 'e' : ''}</strong><span>Appeler le vétérinaire ou une clinique de garde</span></button>
+      ${p ? `<button type="button" class="urgopt" data-urg="lost"><strong>${nm} est perdu${p.sex === 'Femelle' ? 'e' : ''}</strong><span>Les 4 gestes à faire dans l’ordre</span></button>` : ''}
+    </div>${sit}`);
+  }
+  function pdfPerdu(p) {
+    const d = pdfDoc(); if (!d) return;
+    const o = S.owner || {};
+    d.setFillColor(178, 58, 36); d.rect(0, 0, 210, 44, 'F');
+    d.setTextColor(255); d.setFont('helvetica', 'bold'); d.setFontSize(54);
+    d.text(p.sex === 'Femelle' ? 'PERDUE' : 'PERDU', 105, 32, { align: 'center' });
+    let y = 56;
+    if (p.photoId && /^data:image\/(jpeg|png)/.test(p.photoId)) {
+      try { d.addImage(p.photoId, /png/.test(p.photoId.slice(0, 20)) ? 'PNG' : 'JPEG', 45, y, 120, 120); y += 132; } catch (e) {}
+    }
+    d.setTextColor(20); d.setFontSize(40); d.text(String(p.name || ''), 105, y + 12, { align: 'center' }); y += 26;
+    d.setFont('helvetica', 'normal'); d.setFontSize(16);
+    const desc = [speciesLabel(p), p.breed, p.color, p.sex !== '—' ? p.sex : '', p.birth ? age(p.birth) : ''].filter(Boolean).join(' · ');
+    d.splitTextToSize(desc, 170).forEach(l => { d.text(l, 105, y, { align: 'center' }); y += 8; });
+    if (p.chip) { d.setFontSize(13); d.text('Identifié · puce ' + p.chip, 105, y + 2, { align: 'center' }); y += 10; }
+    y = Math.max(y + 10, 232);
+    d.setFillColor(243, 245, 240); d.rect(14, y - 10, 182, 40, 'F');
+    d.setFont('helvetica', 'bold'); d.setFontSize(14); d.text("Vous l'avez vu ? Appelez :", 105, y, { align: 'center' });
+    d.setFontSize(30); d.text(o.phone || '..............................', 105, y + 16, { align: 'center' });
+    if (o.name || o.phone2) { d.setFont('helvetica', 'normal'); d.setFontSize(12); d.text([o.name, o.phone2].filter(Boolean).join(' · '), 105, y + 25, { align: 'center' }); }
+    d.setFontSize(10); d.setTextColor(90); d.text('Tout vétérinaire peut lire sa puce et retrouver ses propriétaires.', 105, 285, { align: 'center' });
+    if (!o.phone) toast('Affiche créée sans téléphone : ajoute-le dans Mes coordonnées.');
+    saveFile('perdu-' + slug(p.name) + '.pdf', d.output('blob'));
+  }
+
+  // ---------- links ----------
+  const mapsQ = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+  const mapsDir = q => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q);
+  const gcal = (title, date, details) => { const d = String(date).replace(/-/g, ''); const e = parse(date); e.setDate(e.getDate() + 1);
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + encodeURIComponent(d + '/' + iso(e).replace(/-/g, '')) + '&details=' + encodeURIComponent(details || ''); };
+  const tel = s => 'tel:' + String(s).replace(/[^\d+]/g, '');
+  const whereQ = () => S.lieux.mode === 'near' || !S.lieux.city ? '' : ' ' + S.lieux.city;
+
+  // ---------- icons ----------
+  const I = {
+    park: '<path d="M12 3l5 7h-3l4 6h-5v5h-2v-5H6l4-6H7z"/>',
+    shop: '<path d="M4 8h16l-1.5 12h-13zM8 8V6a4 4 0 018 0v2" fill="none" stroke="currentColor" stroke-width="2"/>',
+    vet: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',
+    er: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    food: '<path d="M7 3v8a2 2 0 002 2v8h2V3h-1v7H9V3H8v7H7zM15 3c-1.5 0-3 2-3 6 0 2 1 3 2 3v9h2V3z"/>',
+    groom: '<circle cx="6" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 8.5L20 19M8.5 15.5L20 5" stroke="currentColor" stroke-width="2"/>',
+    beach: '<path d="M3 20h18M12 20V9M5 10a7 7 0 0114 0z" fill="none" stroke="currentColor" stroke-width="2"/>',
+    sit: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'
+  };
+  const svg = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${I[k]}</svg>`;
+  const CATS = [
+    { n: 'Parc à chiens', q: 'parc à chiens', i: 'park' },
+    { n: 'Animalerie', q: 'animalerie', i: 'shop' },
+    { n: 'Vétérinaire', q: 'vétérinaire', i: 'vet' },
+    { n: 'Urgences véto 24h/24', q: 'urgences vétérinaires 24h', i: 'er' },
+    { n: 'Restaurant pet friendly', q: 'restaurant acceptant les chiens', i: 'food' },
+    { n: 'Toiletteur', q: 'toiletteur chien chat', i: 'groom' },
+    { n: 'Balade & plage chiens', q: 'balade chien forêt', i: 'beach' },
+    { n: 'Pension / pet-sitter', q: 'pension pour animaux', i: 'sit' }
+  ];
+
+  // ---------- autour de moi : localisation + lieux OpenStreetMap en direct ----------
+  // Marche quand l'app est servie depuis un vrai site (https) : localisation du navigateur,
+  // lieux tirés d'OpenStreetMap (Overpass), fond de carte OSM via Leaflet.
+  // Dans une page Claude, la localisation et les requêtes vers d'autres sites sont bloquées :
+  // on le détecte et on garde les liens Google Maps.
+  const LIVE_CATS = [
+    { k: 'dog', n: 'Parcs à chiens', one: 'Parc à chiens', color: '#F58E84',
+      q: (a) => `nwr["leisure"="dog_park"](${a});` },
+    { k: 'walk', n: 'Balades', one: 'Balade', color: '#7FB7CB',
+      q: (a) => `nwr["leisure"~"^(park|nature_reserve)$"]["name"](${a});nwr["landuse"="forest"]["name"](${a});nwr["dog"~"^(yes|leashed|designated)$"]["highway"~"^(path|footway|track)$"]["name"](${a});` },
+    { k: 'food', n: 'Animaleries', one: 'Animalerie', color: '#E0A33B',
+      q: (a) => `nwr["shop"~"^(pet|agrarian)$"](${a});` },
+    { k: 'vet', n: 'Vétérinaires', one: 'Vétérinaire', color: '#9C8FD0',
+      q: (a) => `nwr["amenity"="veterinary"](${a});` }
+  ];
+  const LV = { st: 'idle', on: { dog: true, walk: true, food: true, vet: false }, radius: 3000, items: [], msg: '', pos: null, label: '' };
+  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  const inClaude = () => !!(window.claude && window.claude.use);
+
+  // --- horaires OSM (opening_hours) : formes courantes seulement, sinon on affiche le texte brut ---
+  const OH_DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+  const OH_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  function ohParse(s) {
+    s = String(s || '').trim(); if (!s) return null;
+    if (s === '24/7') return Array.from({ length: 7 }, () => [[0, 1440]]);
+    const week = Array.from({ length: 7 }, () => null);
+    // "Mo-Fr 09:00-19:00, Sa 10:00-18:00" : une virgule suivie d'un jour ouvre une nouvelle règle
+    const rules = s.replace(/,\s*(?=(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b)/g, ';').split(';').map(r => r.trim()).filter(Boolean);
+    for (const r of rules) {
+      const m = r.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?\s*(.*)$/);
+      if (!m) return null;
+      const dayPart = m[1], rest = m[2].trim();
+      let days = [];
+      if (!dayPart) days = [0, 1, 2, 3, 4, 5, 6];
+      else for (const d of dayPart.split(',')) {
+        if (d === 'PH') continue;                              // jours fériés : ignorés
+        const [a, b] = d.split('-').map(x => OH_DAYS.indexOf(x));
+        if (b === undefined) days.push(a); else for (let i = a; ; i = (i + 1) % 7) { days.push(i); if (i === b) break; }
+      }
+      if (!days.length) continue;
+      let iv;
+      if (/^(off|closed)$/i.test(rest)) iv = [];
+      else if (rest === '24/7' || rest === '00:00-24:00') iv = [[0, 1440]];
+      else {
+        iv = [];
+        for (const t of rest.split(',')) {
+          const tm = t.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\+?$/);
+          if (!tm) return null;
+          const a = +tm[1] * 60 + +tm[2]; let b = +tm[3] * 60 + +tm[4]; if (b <= a) b += 1440;
+          iv.push([a, b]);
+        }
+      }
+      days.forEach(d => { week[d] = iv; });                    // une règle plus loin remplace la précédente
+    }
+    return week.map(x => x || []);
+  }
+  const hm = m => { m = ((m % 1440) + 1440) % 1440; return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0').replace(/^00$/, ''); };
+  function ohStatus(s, now = new Date()) {
+    const w = ohParse(s); if (!w) return null;
+    const d = (now.getDay() + 6) % 7, t = now.getHours() * 60 + now.getMinutes();
+    const prev = (d + 6) % 7;
+    for (const [a, b] of w[prev]) if (b > 1440 && t < b - 1440) return { open: true, txt: 'Ouvert · ferme à ' + hm(b) };
+    for (const [a, b] of w[d]) if (t >= a && t < b) return { open: true, txt: b >= 1440 && a === 0 && b === 1440 ? 'Ouvert 24h/24' : 'Ouvert · ferme à ' + hm(b), soon: b - t <= 60 };
+    for (let k = 0; k < 7; k++) {
+      const dd = (d + k) % 7;
+      const nx = w[dd].map(x => x[0]).filter(a => k > 0 || a > t).sort((x, y) => x - y)[0];
+      if (nx !== undefined) return { open: false, txt: 'Fermé · ouvre ' + (k === 0 ? 'à ' : k === 1 ? 'demain à ' : OH_FR[dd] + ' à ') + hm(nx) };
+    }
+    return { open: false, txt: 'Fermé' };
+  }
+
+  const dist = (a, b) => { const R = 6371e3, r = x => x * Math.PI / 180, dl = r(b.lat - a.lat), dn = r(b.lon - a.lon);
+    const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const km = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+
+  function liveLocate() {
+    if (!navigator.geolocation) { LV.st = 'blocked'; LV.msg = 'Ce navigateur ne donne pas la position.'; return render(); }
+    LV.st = 'locating'; render();
+    navigator.geolocation.getCurrentPosition(
+      p => { LV.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; LV.label = 'ta position'; liveFetch(); },
+      e => { LV.st = 'blocked'; LV.msg = inClaude() ? 'Dans cette page Claude, la localisation est bloquée par le navigateur.' : e.code === 1 ? 'Tu as refusé la localisation. Tu peux l’autoriser dans les réglages du navigateur, ou chercher une ville.' : 'Position introuvable pour le moment. Réessaie, ou cherche une ville.'; render(); },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }
+  async function liveCity(q) {
+    q = (q || '').trim(); if (!q) return;
+    LV.st = 'loading'; render();
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=fr,be,ch,lu&accept-language=fr&q=' + encodeURIComponent(q));
+      const j = await r.json(); if (!j[0]) { LV.st = 'error'; LV.msg = 'Ville introuvable : « ' + q + ' ».'; return render(); }
+      LV.pos = { lat: +j[0].lat, lon: +j[0].lon }; LV.label = j[0].name || q; liveFetch();
+    } catch (e) { LV.st = 'blocked'; LV.msg = inClaude() ? 'Dans cette page Claude, les recherches vers d’autres sites sont bloquées.' : 'Pas de réseau pour le moment.'; render(); }
+  }
+  async function liveFetch() {
+    LV.st = 'loading'; render();
+    const a = `around:${LV.radius},${LV.pos.lat.toFixed(5)},${LV.pos.lon.toFixed(5)}`;
+    const body = '[out:json][timeout:25];(' + LIVE_CATS.map(c => c.q(a)).join('') + ');out center tags 300;';
+    let j = null, last;
+    for (const url of OVERPASS) {
+      try { const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(body), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+        if (!r.ok) throw new Error('HTTP ' + r.status); j = await r.json(); break; } catch (e) { last = e; }
+    }
+    if (!j) { LV.st = 'blocked'; LV.msg = inClaude() ? 'Dans cette page Claude, les requêtes vers OpenStreetMap sont bloquées.' : 'Le service de cartes ne répond pas. Réessaie dans une minute.'; return render(); }
+    const seen = new Set();
+    LV.items = (j.elements || []).map(el => {
+      const t = el.tags || {}, lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+      if (lat == null) return null;
+      const cat = t.leisure === 'dog_park' ? 'dog' : t.amenity === 'veterinary' ? 'vet' : /^(pet|agrarian)$/.test(t.shop || '') ? 'food' : 'walk';
+      if (cat === 'food' && t.shop === 'agrarian' && !/(pet|animal|aliment)/i.test((t.agrarian || '') + ' ' + (t.name || ''))) return null;
+      const name = t.name || (cat === 'dog' ? 'Parc à chiens' : cat === 'food' ? 'Animalerie' : cat === 'vet' ? 'Vétérinaire' : 'Espace vert');
+      const key = cat + '|' + name.toLowerCase(); if (cat === 'walk' && seen.has(key)) return null; seen.add(key);
+      return { id: el.type + '/' + el.id, cat, name, lat, lon, d: dist(LV.pos, { lat, lon }), oh: t.opening_hours || '',
+        addr: [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', '),
+        phone: t.phone || t['contact:phone'] || '', web: t.website || t['contact:website'] || '', fenced: t.barrier === 'fence' || t.fenced === 'yes' };
+    }).filter(Boolean).sort((x, y) => x.d - y.d);
+    LV.st = 'ok'; render();
+  }
+
+  // Leaflet chargé à la demande, seulement hors page Claude
+  let leafP = null, lmap = null, llayer = null;
+  function leaflet() {
+    if (window.L) return Promise.resolve(window.L);
+    return leafP || (leafP = new Promise((ok, ko) => {
+      const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css' });
+      const js = Object.assign(document.createElement('script'), { src: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', onload: () => ok(window.L), onerror: ko });
+      document.head.append(css, js);
+    }));
+  }
+  const pin = c => `<svg width="26" height="26" viewBox="0 0 13 13" shape-rendering="crispEdges"><path d="M4 0h5v1h1v1h1v5h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-5h1v-1h1z" fill="#051230"/><path d="M4 1h5v1h1v5h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-5h1z" fill="${c}"/><rect x="5" y="3" width="3" height="3" fill="#051230"/></svg>`;
+  async function drawMap() {
+    const el = document.getElementById('lmap'); if (!el || LV.st !== 'ok') return;
+    let L; try { L = await leaflet(); } catch (e) { el.innerHTML = '<div class="hint" style="padding:12px">Le fond de carte n’a pas pu se charger. La liste reste valable.</div>'; return; }
+    if (!document.body.contains(el)) return;
+    if (lmap) { lmap.remove(); lmap = null; }
+    lmap = L.map(el, { zoomControl: true, attributionControl: true }).setView([LV.pos.lat, LV.pos.lon], 14);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© contributeurs OpenStreetMap' }).addTo(lmap);
+    L.marker([LV.pos.lat, LV.pos.lon], { icon: L.divIcon({ className: 'me', html: '<span></span>', iconSize: [18, 18] }), title: 'Ici' }).addTo(lmap);
+    const pts = [[LV.pos.lat, LV.pos.lon]];
+    liveShown().slice(0, 80).forEach(x => {
+      const c = LIVE_CATS.find(c => c.k === x.cat), s = ohStatus(x.oh);
+      L.marker([x.lat, x.lon], { icon: L.divIcon({ className: 'lpin', html: pin(c.color), iconSize: [26, 26], iconAnchor: [13, 26] }), title: x.name })
+        .bindPopup(`<strong>${esc(x.name)}</strong><br>${esc(c.one)} · ${km(x.d)}${s ? '<br>' + esc(s.txt) : ''}`).addTo(lmap);
+      pts.push([x.lat, x.lon]);
+    });
+    if (pts.length > 1) lmap.fitBounds(pts, { padding: [24, 24], maxZoom: 16 });
+  }
+  const liveShown = () => LV.items.filter(x => LV.on[x.cat]);
+  const dirUrl = x => 'https://www.google.com/maps/dir/?api=1&destination=' + x.lat.toFixed(6) + ',' + x.lon.toFixed(6);
+
+  function liveHtml() {
+    const chips = LIVE_CATS.map(c => `<button class="lchip" data-lcat="${c.k}" aria-pressed="${!!LV.on[c.k]}"><i style="background:${c.color}"></i>${c.n}${LV.st === 'ok' ? ' <span class="s">' + LV.items.filter(x => x.cat === c.k).length + '</span>' : ''}</button>`).join('');
+    const go = `<div class="lgo"><button class="btn primary" data-act="locate">${LV.pos && LV.label === 'ta position' ? 'Actualiser ma position' : 'Me localiser'}</button>
+      <form class="lcity" data-form="lcity"><input id="lcityq" placeholder="ou une ville : Lyon, 33000…" aria-label="Chercher autour d’une ville" value="${esc(LV.cityq || '')}"><button class="btn" type="submit">Chercher</button></form></div>`;
+    let body = '';
+    if (LV.st === 'idle') body = `<div class="hint">Parcs à chiens, coins de balade, animaleries avec leurs horaires et l’heure de fermeture, dans un rayon de 3 km. Les lieux viennent d’OpenStreetMap, la carte libre et collaborative.</div>`;
+    else if (LV.st === 'locating') body = `<div class="hint">Recherche de ta position…</div>`;
+    else if (LV.st === 'loading') body = `<div class="hint">Recherche des lieux autour de ${esc(LV.label || 'toi')}…</div>`;
+    else if (LV.st === 'blocked' || LV.st === 'error') body = `<div class="card warnc"><strong>${esc(LV.msg)}</strong>${inClaude() ? `<div style="margin-top:6px">La carte en direct marche dans la version installable de Carnet Patte. En attendant, les tuiles ci-dessous ouvrent la recherche dans Google Maps.</div>` : ''}</div>`;
+    else {
+      const list = liveShown();
+      body = `<div id="lmap" class="lmap" role="region" aria-label="Carte des lieux autour de ${esc(LV.label)}"></div>
+        <div class="hint">${list.length} lieu${list.length > 1 ? 'x' : ''} à moins de ${km(LV.radius)} de ${esc(LV.label)}. Horaires tels que renseignés sur OpenStreetMap : appelle avant de te déplacer si c’est important.</div>
+        ${list.length ? `<div class="card"><div class="list">${list.slice(0, 40).map(x => { const c = LIVE_CATS.find(c => c.k === x.cat), s = ohStatus(x.oh);
+          const hours = s ? `<span class="oh ${s.open ? (s.soon ? 'soon' : 'open') : 'shut'}">${esc(s.txt)}</span>` : x.oh ? `<span class="oh raw">${esc(x.oh)}</span>` : (x.cat === 'food' || x.cat === 'vet') ? '<span class="oh raw">Horaires non renseignés</span>' : '';
+          return `<div class="row lrow"><span class="lic" style="background:${c.color}"></span><div class="main"><div class="t">${esc(x.name)}</div>
+            <div class="s">${esc([c.one + (x.fenced ? ', clôturé' : ''), km(x.d), x.addr].filter(Boolean).join(' · '))}</div>${hours}</div>
+            <a class="btn sm" target="_blank" rel="noopener" href="${dirUrl(x)}">Y aller</a></div>`; }).join('')}</div></div>`
+          : `<div class="empty">Rien dans ces catégories à moins de ${km(LV.radius)}.${LV.radius < 10000 ? '<button class="btn" data-act="wider">Chercher jusqu’à 10 km</button>' : ''}</div>`}`;
+    }
+    return `<div class="card live"><div class="sechead"><h3>Autour de moi</h3>${LV.st === 'ok' ? `<span class="hint">${esc(LV.label)}</span>` : ''}</div>${go}<div class="lchips">${chips}</div>${body}</div>`;
+  }
+
+  // ---------- rappels sur le téléphone (notifications locales) ----------
+  // Sans serveur : l'app vérifie les échéances à chaque ouverture et, sur Android avec l'app installée,
+  // en tâche de fond (Periodic Background Sync). Les vraies notifications push (app fermée, iPhone)
+  // demandent un serveur d'envoi : prévu pour la version hébergée suivante.
+  const NOTIF_KEY = LS + '-notifs';
+  const notifOk = () => 'Notification' in window && !inClaude();
+  const stageOf = n => n <= -7 ? (n >= -30 ? 'J+7' : null) : n < 0 ? null : n === 0 ? 'J' : n <= 7 ? 'J-7' : n <= 30 ? 'J-30' : null;
+  const notifText = x => { const n = x.n;
+    return { title: x.kind === 'Anniversaire' ? x.t : x.pet.name + ' : ' + (x.n < 0 ? 'rappel en retard, ' : x.n === 0 ? 'rappel aujourd’hui, ' : 'rappel dans ' + x.n + ' jour' + (x.n > 1 ? 's' : '') + ', ') + x.t,
+      body: n < 0 ? `${x.kind} en retard de ${-n} jours (prévu le ${fmt(x.next)}). Si c’est fait, note-le dans Carnet Patte.`
+        : n === 0 ? `${x.kind} prévu aujourd’hui.` : `${x.kind} dans ${n} jour${n > 1 ? 's' : ''}, le ${fmtLong(x.next)}.` }; };
+  async function swReg() { try { return 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; } catch (e) { return null; } }
+  async function notify(title, body, tag) {
+    const reg = await swReg(), opt = { body, tag, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'fr' };
+    if (reg) return reg.showNotification(title, opt);
+    return new Notification(title, opt);
+  }
+  // liste des rappels à venir, copiée là où le service worker peut la lire
+  async function pushDueToSw() {
+    try { if (!('caches' in window)) return; const c = await caches.open('cp-data');
+      const list = allDue(31).filter(x => stageOf(x.n)).map(x => ({ key: x.pet.id + '|' + x.kind + '|' + x.t + '|' + x.next, next: x.next, kind: x.kind, t: x.t, pet: x.pet.name }));
+      await c.put('rappels.json', new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } }));
+    } catch (e) {}
+  }
+  async function checkReminders(force) {
+    if (!notifOk() || Notification.permission !== 'granted') return 0;
+    const sent = lsGet(NOTIF_KEY) || {}; let k = 0;
+    const fresh = [];
+    for (const x of allDue(31)) {
+      const st = stageOf(x.n); if (!st) continue;
+      const key = x.pet.id + '|' + x.kind + '|' + x.t + '|' + x.next + '|' + st;
+      if (sent[key] && !force) continue;
+      fresh.push(x); sent[key] = Date.now();
+    }
+    if (fresh.length === 1) { const m = notifText(fresh[0]); await notify(m.title, m.body, 'cp-' + fresh[0].next).catch(() => {}); }
+    else if (fresh.length > 1) {                               // un seul message groupé
+      const names = [...new Set(fresh.map(x => x.pet.name))];
+      await notify(fresh.length + ' rappels pour ' + names.join(', ').replace(/, ([^,]*)$/, ' et $1'),
+        fresh.slice(0, 5).map(x => x.pet.name + ' : ' + x.t + ' (' + (x.n < 0 ? 'en retard' : x.n === 0 ? 'aujourd’hui' : 'dans ' + x.n + ' j') + ')').join('\n'), 'cp-groupe').catch(() => {});
+    }
+    k = fresh.length;
+    lsSet(NOTIF_KEY, sent); pushDueToSw(); return k;
+  }
+  async function enableNotifs() {
+    if (!notifOk()) return toast(inClaude() ? 'Les notifications ne sont pas possibles dans une page Claude.' : 'Ce navigateur ne gère pas les notifications.');
+    const r = await Notification.requestPermission();
+    if (r !== 'granted') { render(); return toast('Notifications refusées. Tu peux changer ça dans les réglages du navigateur.'); }
+    try { const reg = await swReg(); if (reg && reg.periodicSync) await reg.periodicSync.register('rappels', { minInterval: 12 * 3600e3 }); } catch (e) {}
+    const k = await checkReminders(); render();
+    toast(k ? k + ' rappel' + (k > 1 ? 's' : '') + ' envoyé' + (k > 1 ? 's' : '') : 'Rappels activés');
+  }
+  function notifCard() {
+    const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    let state, btn = '';
+    if (inClaude()) state = 'Pas possible dans une page Claude. Dans la version installable, Carnet Patte te prévient 30 jours et 7 jours avant chaque rappel, le jour J, puis une fois 7 jours après s’il n’est pas noté.';
+    else if (!('Notification' in window)) state = ios && !standalone ? 'Sur iPhone, ajoute d’abord Carnet Patte à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »), puis ouvre-le depuis l’icône.' : 'Ce navigateur ne gère pas les notifications.';
+    else if (Notification.permission === 'granted') { state = 'Actifs : 30 jours avant, 7 jours avant, le jour J, et une relance 7 jours après si rien n’est noté. Vérifiés à chaque ouverture de l’app' + ((window.ServiceWorkerRegistration && 'periodicSync' in ServiceWorkerRegistration.prototype) ? ' et deux fois par jour en arrière-plan.' : '.'); btn = '<button class="btn sm" data-act="testNotif">Envoyer un rappel test</button>'; }
+    else if (Notification.permission === 'denied') state = 'Bloqués dans les réglages du navigateur pour ce site.';
+    else { state = '30 jours avant, 7 jours avant et le jour J de chaque vaccin et soin, puis une relance 7 jours après si rien n’est noté.'; btn = '<button class="btn primary sm" data-act="notifs">Activer les rappels</button>'; }
+    return `<div class="card notif"><div class="sechead"><h3>Rappels sur ce téléphone</h3>${btn}</div><div class="hint" style="margin-top:6px">${state}</div></div>`;
+  }
+
+  const PALS = [['a', 'Crème et cannelle'], ['b', 'Cannelle et armoise']];
+  const curPal = () => lsGet(LS + '-pal') || 'a';
+  const applyPal = () => { document.documentElement.dataset.pal = curPal(); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim() || '#FFF3C4'; };
+  applyPal();
+  // ---------- render ----------
+  const TABS = [['accueil', 'Accueil'], ['fiche', 'Fiche'], ['vaccins', 'Vaccins'], ['soins', 'Soins'], ['veto', 'Véto'], ['carte', 'Carte']];
+  const newActus = () => S.actus.filter(a => (a.addedAt || 0) > (S.seenActus || 0) && !(a.end && a.end < iso(today()))).length;
+
+  function vaxAlert(p) {
+    let worst = null;
+    (p?.vaccines || []).forEach(v => { const n = days(v.next); if (n === null) return; if (n < 0 || n === 0) worst = 'bad'; else if (n <= 30 && worst !== 'bad') worst = 'warn'; });
+    if (!worst && p && (vaxGaps(p).length || vaxUnsure(p).length)) worst = 'warn';
+    return worst;
+  }
+  function upcoming(p) {
+    const items = [];
+    if (p.birth) items.push({ kind: 'Anniversaire', t: 'Anniversaire de ' + (p.name || ''), next: nextBday(p) });
+    (p.vaccines || []).forEach(v => v.next && items.push({ kind: 'Vaccin', t: v.name, next: v.next }));
+    (p.soins || []).forEach(s => s.next && items.push({ kind: s.type, t: s.detail || s.type, next: s.next }));
+    // keep only the latest planned date per label
+    const map = {}; items.forEach(x => { const k = x.kind + '|' + x.t; if (!map[k] || map[k].next < x.next) map[k] = x; });
+    return Object.values(map).sort((a, b) => a.next.localeCompare(b.next));
+  }
+
+  function renderTop() {
+    const p = pet();
+    $('#pets').innerHTML = S.pets.map(x => `<button class="petchip" aria-pressed="${p && x.id === p.id}" data-pet="${esc(x.id)}">${avatarHtml(x, 28)}${esc(x.name || 'Sans nom')}</button>`).join('') +
+      `<button class="addchip" id="addPet">+ Ajouter un animal</button>`;
+    const alert = vaxAlert(p);
+    $('#tabs').innerHTML = TABS.map(([k, l]) => {
+      let dot = '';
+      if (k === 'vaccins' && alert) dot = `<span class="dot ${alert === 'warn' ? 'warn' : ''}" role="img" aria-label="rappel à surveiller"></span>`;
+      const on = S.tab === k || (S.tab === 'actus' && k === 'carte');
+      return `<button class="tab" role="tab" id="tab-${k}" aria-controls="main" aria-selected="${on}" tabindex="${on ? 0 : -1}" data-tab="${k}">${l}${dot}</button>`;
+    }).join('');
+  }
+
+  function heroHtml(p) {
+    const bits = [speciesLabel(p), p.breed, p.sex !== '—' ? p.sex : '', p.birth ? age(p.birth) : ''].filter(Boolean);
+    return `<div class="hero"><button class="avbtn" data-act="photo" title="Changer la photo" aria-label="Changer la photo de ${esc(p.name || '')}">${avatarHtml(p, 64)}<span class="cam">＋</span></button><div style="min-width:0">
+      <h2>${esc(p.name || 'Sans nom')}${p.example ? '<span class="example">Exemple</span>' : ''}</h2>
+      <div class="sub">${esc(bits.join(' · '))}</div></div></div>`;
+  }
+
+  function fact(label, v, mono) { return `<div class="fact"><span class="label">${label}</span><span class="v${mono ? ' mono' : ''}">${esc(v)}</span></div>`; }
+  // on montre ce qu'on sait ; ce qui manque tient en une seule ligne, pas en douze cases vides
+  function factsHtml(p) {
+    const F = [['Espèce', speciesLabel(p)], ['Race', p.breed], ['Sexe', p.sex === '—' ? '' : p.sex],
+      ['Naissance', p.birth ? fmt(p.birth) + ' (' + age(p.birth) + ')' : '', true], ['Robe', p.color], ['Stérilisé(e)', steri(p.sterilized)],
+      ['N° de puce', p.chip, true, 'n° de puce'], ['Tatouage', p.tattoo, true, null], ['Passeport', p.passport, true, null],
+      ['Poids', p.weight !== '' && p.weight != null ? (+p.weight).toLocaleString('fr-FR') + ' kg' : '', true, 'poids'],
+      ['Allergies', p.allergies, false, 'allergies'], ['Traitements en cours', p.treatments, false, 'traitements'],
+      ['Alimentation', p.food, false, 'alimentation'], ['Assurance', p.insurance, false, 'assurance']];
+    const have = F.filter(f => f[1]);
+    const miss = F.filter(f => !f[1] && f[3] !== null).map(f => f[3] || f[0].toLowerCase());
+    return `<div class="facts">${have.map(f => fact(f[0], f[1], f[2])).join('')}</div>
+      ${miss.length ? `<button class="complete" data-act="editPet"><span><strong>Compléter la fiche</strong><span class="s">${miss.length} info${miss.length > 1 ? 's' : ''} à ajouter : ${esc(miss.slice(0, 3).join(', '))}${miss.length > 3 ? '…' : ''}</span></span><span aria-hidden="true">→</span></button>` : ''}`;
+  }
+
+  function sparkHtml(p) {
+    const pts = (p.soins || []).filter(s => s.kg !== '' && s.kg != null && s.date).sort((a, b) => a.date.localeCompare(b.date));
+    if (pts.length < 2) return '';
+    const W = 300, H = 64, pad = 6;
+    const xs = pts.map(s => parse(s.date).getTime()), ys = pts.map(s => +s.kg);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const X = t => pad + (x1 === x0 ? 0 : (t - x0) / (x1 - x0)) * (W - 2 * pad);
+    const Y = v => H - pad - (y1 === y0 ? .5 : (v - y0) / (y1 - y0)) * (H - 2 * pad);
+    const line = pts.map((s, i) => (i ? 'L' : 'M') + X(xs[i]).toFixed(1) + ' ' + Y(ys[i]).toFixed(1)).join(' ');
+    const area = line + ` L${X(x1).toFixed(1)} ${H} L${X(x0).toFixed(1)} ${H} Z`;
+    const lx = X(xs[xs.length - 1]), ly = Y(ys[ys.length - 1]);
+    const diff = ys[ys.length - 1] - ys[0];
+    return `<div class="card"><div class="sechead"><span class="label">Courbe de poids</span><span class="hint">${pts.length} pesées depuis ${fmt(pts[0].date)}</span></div>
+      <div class="spark"><div><div class="now mono">${ys[ys.length - 1].toLocaleString('fr-FR')} kg</div><div class="hint">${diff >= 0 ? '+' : ''}${diff.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg sur la période</div></div>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc('Évolution du poids : ' + pts.map(s => fmt(s.date) + ' ' + s.kg + ' kg').join(', '))}">
+        <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="var(--line)" stroke-dasharray="3 4"/>
+        <path d="${area}" fill="var(--accent-soft)"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <circle cx="${lx}" cy="${ly}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/></svg></div></div>`;
+  }
+
+  function fiche(p) {
+    const up = upcoming(p).filter(x => days(x.next) <= 120).slice(0, 5);
+    const nx = up[0];
+    const st = nx ? status(nx.next) : null;
+    return `<section class="panel">
+      ${nx ? `<div class="due"><div class="txt"><span class="label">Prochaine échéance</span><div class="big">${esc(nx.t)}</div><div class="hint">${esc(nx.kind)} · ${fmtLong(nx.next)}</div></div><span class="pill ${st.cls}">${st.txt}</span></div>` : ''}
+      ${vaxCheck(p)}
+      <div class="sechead"><h3>Identité</h3><button class="btn sm" data-act="editPet">Modifier</button></div>
+      ${factsHtml(p)}
+      ${sparkHtml(p)}
+      ${p.notes ? `<div class="card"><span class="label">Notes</span><div class="notes">${esc(p.notes)}</div></div>` : ''}
+      ${expensesHtml(p)}
+      ${docsHtml(p)}
+      ${shareHtml(p)}
+      <div class="card"><span class="label">Si ${esc(p.name || 'ton animal')} se perd</span><div style="margin-top:4px">Quatre gestes dans l’ordre : déclaration I-CAD, fourrière et refuges, vétérinaires, affiche.${p.chip ? ' Puce : <span class="mono">' + esc(p.chip) + '</span>.' : ' Renseigne le numéro de puce maintenant : c’est lui qu’on te demandera.'}</div>
+        <div class="actions" style="margin-top:10px"><button class="btn" data-act="lost">Marche à suivre</button><a class="btn ghost" target="_blank" rel="noopener" href="https://www.i-cad.fr/">Mettre à jour mes coordonnées I-CAD ↗</a></div></div>
+      ${up.length > 1 ? `<div class="card"><span class="label">À venir (4 mois)</span><div class="list">${up.map(x => { const s = status(x.next); return `<div class="row"><div class="main"><div class="t">${esc(x.t)}</div><div class="s">${esc(x.kind)}</div></div><span class="when">${fmt(x.next)}</span><span class="pill ${s.cls}">${s.txt}</span></div>`; }).join('')}</div></div>` : ''}
+    </section>`;
+  }
+
+  // ce que le carnet ne sait pas encore : vaccins essentiels jamais saisis, durées jamais confirmées
+  function vaxCheck(p) {
+    const gaps = vaxGaps(p), unsure = vaxUnsure(p);
+    if (!gaps.length && !unsure.length) return '';
+    const adds = [...new Set(gaps.map(g => g.add))];
+    return `<div class="card check"><span class="label">À vérifier sur le passeport</span>
+      ${gaps.length ? `<div class="ct">${gaps.length > 1 ? 'Ces vaccins essentiels ne sont' : 'Ce vaccin essentiel n’est'} pas encore dans le carnet : ${esc(gaps.map(g => g.n).join(', '))}.</div>
+        <div class="hint">Tant qu’ils manquent, Carnet Patte ne peut pas dire si ${esc(p.name || 'ton animal')} est à jour. Recopie la dernière injection depuis le passeport.</div>
+        <div class="actions">${adds.map(a => `<button class="btn sm" data-addvax="${esc(a)}">+ ${esc(a.split(' (')[0])}</button>`).join('')}</div>` : ''}
+      ${unsure.length ? `<div class="ct">Durée à confirmer : ${esc(unsure.map(v => v.name.split(' (')[0]).join(', '))}.</div>
+        <div class="hint">Ce rappel se fait à 1 an ou à 3 ans selon le vaccin. Choisis la bonne durée d’après le passeport.</div>
+        <div class="actions">${unsure.map(v => `<button class="btn sm" data-vax="${esc(v.id)}">Confirmer ${esc(v.name.split(' (')[0])}</button>`).join('')}</div>` : ''}
+    </div>`;
+  }
+  function vaccins(p) {
+    const list = [...(p.vaccines || [])];
+    // latest injection per vaccine name is "current"; older ones are history
+    const latest = {}; list.forEach(v => { const k = (v.name || '').toLowerCase(); if (!latest[k] || latest[k].date < v.date) latest[k] = v; });
+    const cur = Object.values(latest).sort((a, b) => (a.next || '9').localeCompare(b.next || '9'));
+    const hist = list.filter(v => !cur.includes(v)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const late = cur.filter(v => days(v.next) !== null && days(v.next) <= 0).length, soon = cur.filter(v => { const n = days(v.next); return n > 0 && n <= 30; }).length;
+    return `<section class="panel">
+      <div class="sechead"><h3>Vaccins & rappels</h3><button class="btn primary sm" data-act="addVax">+ Ajouter un vaccin</button></div>
+      ${vaxCheck(p)}
+      ${(() => { const fixes = cur.map(v => [v, vaxFix(p, v)]).filter(x => x[1]);
+        return fixes.length ? `<div class="card" style="border-color:var(--warn)"><div class="sechead"><div><span class="label">Calendrier vaccinal</span><div style="font-weight:600;margin-top:2px">${fixes.length} rappel${fixes.length > 1 ? 's ne correspondent' : ' ne correspond'} pas aux recommandations</div><div class="hint" style="margin-top:4px">${esc(fixes.map(f => f[0].name.split(' (')[0] + ' → ' + fmt(f[1])).join(' · '))}</div></div><button class="btn primary sm" data-act="fixVax">Mettre à jour</button></div></div>` : ''; })()}
+      ${cur.length ? `<div class="hint">${cur.length} vaccin${cur.length > 1 ? 's' : ''} suivi${cur.length > 1 ? 's' : ''}${late ? ` · <strong style="color:var(--bad)">${late} en retard</strong>` : ''}${soon ? ` · <strong style="color:var(--warn)">${soon} dans le mois</strong>` : ''}${!late && !soon && !vaxGaps(p).length && !vaxUnsure(p).length ? ' · tout est à jour' : ''}</div>
+      <div class="vgrid">${cur.map(v => { const s = status(v.next); return `<article class="vig ${s.cls === 'bad' || s.cls === 'warn' ? s.cls : ''}">
+        <div><div class="name">${esc(v.name)}</div>${v.product || v.lot ? `<div class="lot">${esc([v.product, v.lot ? 'LOT ' + v.lot : ''].filter(Boolean).join(' · '))}</div>` : ''}</div>
+        <div class="dates"><div><div class="label">Injection</div><div class="d">${fmt(v.date)}</div></div><div><div class="label">Rappel</div><div class="d">${fmt(v.next)}</div></div></div>
+        <div class="foot"><span class="pill ${s.cls}">${s.txt}</span><div class="acts">
+          ${v.next ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="${gcal('Rappel vaccin ' + v.name + ' – ' + p.name, v.next, 'Rappel de vaccin pour ' + p.name + (p.vet?.clinic ? '\nCabinet : ' + p.vet.clinic : '') + (p.vet?.phone ? '\nTél : ' + p.vet.phone : ''))}" title="Ajouter à Google Agenda">+ Agenda</a>` : ''}
+          ${s.cls === 'bad' || s.cls === 'warn' ? `<button class="btn ghost sm" data-renew="${esc(v.id)}">Fait ✓</button>` : ''}
+          <button class="btn ghost sm" data-vax="${esc(v.id)}">Modifier</button></div></div>
+      </article>`; }).join('')}</div>` : `<div class="empty">Aucun vaccin enregistré pour ${esc(p.name)}.<button class="btn primary sm" data-act="addVax">Ajouter le premier</button></div>`}
+      ${hist.length ? `<div class="card"><span class="label">Historique des injections</span><div class="list">${hist.map(v => `<div class="row"><div class="main"><div class="t">${esc(v.name)}</div><div class="s mono">${esc(v.lot ? 'LOT ' + v.lot : '')}</div></div><span class="when">${fmt(v.date)}</span><button class="btn ghost sm" data-vax="${esc(v.id)}">Modifier</button></div>`).join('')}</div></div>` : ''}
+    </section>`;
+  }
+
+  function soins(p) {
+    const list = [...(p.soins || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    return `<section class="panel">
+      <div class="sechead"><h3>Soins & suivi</h3><button class="btn primary sm" data-act="addSoin">+ Ajouter un soin</button></div>
+      ${sparkHtml(p)}
+      ${list.length ? `<div class="card"><div class="list">${list.map(s => { const st = s.next ? status(s.next) : null; return `<div class="row"><div class="main"><div class="t">${esc(s.type)}${s.kg !== '' && s.kg != null ? ` · <span class="mono">${(+s.kg).toLocaleString('fr-FR')} kg</span>` : ''}</div><div class="s">${esc([s.detail, s.note].filter(Boolean).join(' — '))}${s.next ? ` · prochain le ${fmt(s.next)}` : ''}</div></div>
+        <span class="when">${fmt(s.date)}</span>${st && days(s.next) <= 30 ? `<span class="pill ${st.cls}">${st.txt}</span>` : ''}<button class="btn ghost sm" data-soin="${esc(s.id)}">Modifier</button></div>`; }).join('')}</div></div>`
+        : `<div class="empty">Vermifuges, antiparasitaires, consultations, pesées… tout se note ici.<button class="btn primary sm" data-act="addSoin">Ajouter un soin</button></div>`}
+      ${journalHtml(p)}
+    </section>`;
+  }
+
+  function veto(p) {
+    const v = p.vet || {};
+    const has = Object.values(v).some(Boolean);
+    if (!has) return `<section class="panel"><div class="sechead"><h3>Vétérinaire</h3></div><div class="empty">Aucun vétérinaire associé à ${esc(p.name)}.<button class="btn primary sm" data-act="editVet">Renseigner le vétérinaire</button></div>
+      <div class="card emerg"><span class="label">Urgence maintenant ?</span><div style="margin-top:4px">Sans vétérinaire enregistré, cherche une clinique de garde ouverte autour de toi.</div>
+        <div class="actions" style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="${mapsQ('urgences vétérinaires 24h' + whereQ())}">Urgences véto 24h/24 ↗</a></div></div></section>`;
+    const others = S.pets.filter(x => x.id !== p.id && x.vet && x.vet.clinic);
+    return `<section class="panel vet">
+      <div class="card"><div class="doc"><span class="av" style="width:52px;height:52px;font-size:20px">${svg('vet', 24)}</span><div style="flex:1;min-width:0"><span class="label">Vétérinaire référent</span><h3>${esc(v.doctor || 'Non renseigné')}</h3>${v.clinic ? `<div class="hint">${esc(v.clinic)}</div>` : ''}</div><button class="btn sm" data-act="editVet">Modifier</button></div>
+        <div class="actions" style="margin-top:14px">
+          ${v.phone ? `<a class="btn primary" href="${tel(v.phone)}">Appeler</a>` : ''}
+          ${v.email || v.phone ? `<button class="btn" data-act="rdv">Demander un RDV</button>` : ''}
+          ${v.address ? `<a class="btn" target="_blank" rel="noopener" href="${mapsDir((v.clinic ? v.clinic + ', ' : '') + v.address)}">Itinéraire</a>` : ''}
+          ${v.website ? `<a class="btn" target="_blank" rel="noopener" href="${esc(/^https?:/.test(v.website) ? v.website : 'https://' + v.website)}">Prendre RDV</a>` : ''}
+          ${v.email ? `<a class="btn" href="mailto:${esc(v.email)}">E-mail</a>` : ''}
+        </div></div>
+      ${v.emergency || v.emergencyPhone ? `<div class="card emerg"><span class="label">Urgences nuit & week-end</span><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px"><strong>${esc(v.emergency || '')}</strong>${v.emergencyPhone ? `<a class="btn sm" href="${tel(v.emergencyPhone)}">${esc(v.emergencyPhone)}</a>` : ''}</div></div>` : ''}
+      <div class="card"><div class="sechead" style="margin-bottom:10px"><h3>Le cabinet</h3></div>
+        <dl class="kv">
+          <dt>Nom</dt><dd>${esc(v.clinic || '—')}</dd>
+          <dt>Adresse</dt><dd>${v.address ? `<a target="_blank" rel="noopener" href="${mapsQ((v.clinic ? v.clinic + ', ' : '') + v.address)}">${esc(v.address)}</a>` : '—'}</dd>
+          <dt>Téléphone</dt><dd class="mono">${v.phone ? `<a href="${tel(v.phone)}">${esc(v.phone)}</a>` : '—'}</dd>
+          <dt>E-mail</dt><dd>${esc(v.email || '—')}</dd>
+          <dt>Horaires</dt><dd>${esc(v.hours || '—')}</dd>
+          <dt>N° client</dt><dd class="mono">${esc(v.clientNo || '—')}</dd>
+        </dl></div>
+      <div class="hint">Pas de prise de rendez-vous automatique : en France, elle passe par le logiciel du cabinet ou par une plateforme comme Vetolib, et seuls les cabinets inscrits y apparaissent. « Demander un RDV » prépare le message avec les infos de ${esc(p.name)} ; « Prendre RDV » ouvre le site du cabinet si tu as renseigné le lien.</div>
+      ${others.length ? `<div class="hint">Même cabinet pour un autre animal ? <button class="btn ghost sm" data-copyvet="${esc(others[0].id)}">Reprendre les infos de ${esc(others[0].name)}</button></div>` : ''}
+    </section>`;
+  }
+
+  function carte() {
+    const L = S.lieux, near = L.mode === 'near';
+    const where = near ? ' à proximité' : ' ' + (L.city || '');
+    return `<section class="panel">
+      <div class="sechead"><h2>Lieux pour animaux</h2></div>
+      ${liveHtml()}
+      <div class="sechead" style="margin-top:8px"><h3>Chercher dans Google Maps</h3></div>
+      <div class="where"><div class="seg"><button data-mode="near" aria-pressed="${near}">Autour de moi</button><button data-mode="city" aria-pressed="${!near}">Ville</button></div>
+        ${near ? '' : `<input id="city" value="${esc(L.city || '')}" placeholder="Ville ou code postal" aria-label="Ville">`}</div>
+      <div class="cats">${CATS.map(c => `<a class="cat" target="_blank" rel="noopener" href="${mapsQ(c.q + where)}"><span class="ic">${svg(c.i)}</span><span class="n">${c.n}</span><span class="go">Ouvrir la carte ↗</span></a>`).join('')}</div>
+      <div class="hint">Chaque tuile ouvre Google Maps sur la recherche${near ? ' autour de ta position' : ' à ' + esc(L.city || '…')}.</div>
+      <div class="sechead" style="margin-top:8px"><h2>Mes adresses</h2><button class="btn primary sm" data-act="addPlace">+ Ajouter</button></div>
+      ${(L.items || []).length ? `<div class="card"><div class="list">${L.items.map(x => { const c = CATS.find(c => c.n === x.cat) || CATS[0]; return `<div class="row"><span class="ic" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none">${svg(c.i, 18)}</span><div class="main"><div class="t">${esc(x.name)}</div><div class="s">${esc([x.cat, x.address, x.note].filter(Boolean).join(' · '))}</div></div><a class="btn sm" target="_blank" rel="noopener" href="${mapsQ(x.name + (x.address ? ', ' + x.address : ''))}">Carte</a><button class="btn ghost sm" data-place="${esc(x.id)}">Modifier</button></div>`; }).join('')}</div></div>`
+        : `<div class="empty">Garde ici tes spots favoris : le parc clôturé, la boutique de croquettes, le resto où ${esc(pet()?.name || 'ton animal')} est bienvenu.</div>`}
+      <button class="btn ghost" data-tab="actus" style="align-self:flex-start">Actus des enseignes →</button>
+    </section>`;
+  }
+
+  function actuStatus(a) {
+    const now = iso(today());
+    if (a.end && a.end < now) return { cls: 'none', txt: 'Terminé' };
+    if (a.date && a.date > now) { const n = days(a.date); return { cls: 'warn', txt: n <= 7 ? 'Dans ' + n + ' j' : 'Le ' + fmt(a.date) }; }
+    if (a.end) { const n = days(a.end); return { cls: n <= 3 ? 'bad' : 'ok', txt: "Jusqu'au " + fmt(a.end) }; }
+    return { cls: 'ok', txt: 'En cours' };
+  }
+  function actuCard(a) {
+    const st = actuStatus(a);
+    const meta = [a.brand, a.place].filter(Boolean).join(' · ');
+    return `<article class="actu ${esc(a.kind || 'Info')}">
+      <div class="atop"><span class="kind">${esc(kindLabel(a.kind || 'Info'))}</span><span class="pill ${st.cls}">${st.txt}</span></div>
+      <div class="atitle">${esc(a.title)}</div>
+      ${meta ? `<div class="s">${esc(meta)}</div>` : ''}
+      ${a.note ? `<div class="notes">${esc(a.note)}</div>` : ''}
+      <div class="foot">${a.source === 'auto' ? '<span class="hint">Trouvée automatiquement</span>' : '<span></span>'}<div class="acts">
+        ${a.url ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="${esc(/^https?:/.test(a.url) ? a.url : 'https://' + a.url)}">Ouvrir ↗</a>` : ''}
+        <button class="btn ghost sm" data-actu="${esc(a.id)}">Modifier</button></div></div>
+    </article>`;
+  }
+  function actus() {
+    const now = iso(today());
+    const brands = S.lieux.brands || [];
+    const all = [...S.actus].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const done = all.filter(a => a.end && a.end < now);
+    let live = all.filter(a => !done.includes(a));
+    if (S.actuFilter !== 'Tout') live = live.filter(a => (a.kind || 'Info') === S.actuFilter);
+    return `<section class="panel">
+      <button class="btn ghost sm" data-tab="carte" style="align-self:flex-start">← Lieux</button>
+      <div class="sechead"><h2>Actus des enseignes</h2><button class="btn primary sm" data-act="addActu">+ Ajouter</button></div>
+      <div class="seg" style="align-self:flex-start">${['Tout'].concat(KINDS).map(k => `<button data-afilter="${k}" aria-pressed="${S.actuFilter === k}">${esc(kindLabel(k))}</button>`).join('')}</div>
+      ${live.length ? `<div class="agrid">${live.map(actuCard).join('')}</div>`
+        : `<div class="empty">${S.actus.length ? 'Rien dans cette catégorie.' : 'Aucune actu pour le moment. Note ici les promos, journées vaccination et événements que tu repères chez tes enseignes, avec leur date de fin.'}</div>`}
+      ${done.length ? `<details class="card"><summary class="label">Terminées (${done.length})</summary><div class="list" style="margin-top:8px">${done.map(a => `<div class="row"><div class="main"><div class="t">${esc(a.title)}</div><div class="s">${esc([a.kind, a.brand].filter(Boolean).join(' · '))}</div></div><span class="when">${fmt(a.end)}</span><button class="btn ghost sm" data-actu="${esc(a.id)}">Modifier</button></div>`).join('')}</div></details>` : ''}
+      <div class="sechead" style="margin-top:8px"><h2>Enseignes suivies</h2><button class="btn sm" data-act="addBrand">+ Suivre</button></div>
+      ${brands.length ? `<div class="chips">${brands.map(b => `<button class="chip" data-brand="${esc(b.id)}">${esc(b.name)}${b.note ? `<span class="s"> · ${esc(b.note)}</span>` : ''}</button>`).join('')}</div>`
+        : `<div class="empty">Ajoute les enseignes qui t’intéressent — animalerie, jardinerie, clinique, refuge, parc — et leurs promos et événements atterriront ici.</div>`}
+      ${(S.lieux.items || []).length ? `<div class="hint">Tes adresses favorites de l’onglet Carte comptent aussi : ${esc(S.lieux.items.map(i => i.name).join(', '))}.</div>` : ''}
+    </section>`;
+  }
+
+  // ---------- accueil foyer ----------
+  function allDue(within) {
+    const out = [];
+    S.pets.forEach(p => upcoming(p).forEach(x => { const n = days(x.next); if (n !== null && n <= within) out.push({ ...x, pet: p, n }); }));
+    return out.sort((a, b) => a.next.localeCompare(b.next));
+  }
+  function agendaPanel() {
+    const list = allDue(400);
+    openPanel('Tous les rappels',
+      list.length ? `<div class="hint">${S.downloads ? 'Un tap par rappel pour le poser dans Google Agenda. Le format .ics n’est pas autorisé au téléchargement depuis cette page, donc pas d’import groupé.' : 'Un tap par rappel pour Google Agenda, ou tout d’un coup avec le fichier agenda : il s’ouvre dans Google Agenda, Apple Calendrier ou Outlook.'}</div>
+        <div class="list">${list.map(x => { const s = status(x.next); return `<div class="row"><div class="main"><div class="t">${esc(x.t)}</div><div class="s">${esc(x.pet.name)} · ${esc(x.kind)}</div></div><span class="when">${fmt(x.next)}</span><span class="pill ${s.cls}">${s.txt}</span>
+          <a class="btn sm" target="_blank" rel="noopener" href="${gcal(x.kind + ' — ' + x.t + ' (' + x.pet.name + ')', x.next, 'Rappel Carnet Patte pour ' + x.pet.name)}">Agenda</a></div>`; }).join('')}</div>`
+        : '<div class="hint">Aucune échéance enregistrée pour le moment.</div>',
+      list.length && !S.downloads ? '<button type="button" class="btn primary" data-act="ics">Tout ajouter à mon agenda (.ics)</button>' : '');
+  }
+  // un fichier .ics = tous les rappels d'un coup dans n'importe quel agenda
+  function exportIcs() {
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const BS = String.fromCharCode(92), NL = String.fromCharCode(10);
+    const txt = s => String(s || '').split(BS).join(BS + BS).replace(/[;,]/g, m => BS + m).split(NL).join(BS + 'n');
+    const ev = allDue(400).map(x => { const d = x.next.replace(/-/g, ''), e = parse(x.next); e.setDate(e.getDate() + 1);
+      return ['BEGIN:VEVENT', 'UID:' + x.pet.id + '-' + slug(x.kind + '-' + x.t) + '-' + d + '@carnet-patte', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + iso(e).replace(/-/g, ''),
+        'SUMMARY:' + txt(x.kind + ' — ' + x.t + ' (' + x.pet.name + ')'), 'DESCRIPTION:' + txt('Rappel Carnet Patte pour ' + x.pet.name),
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + txt(x.t), 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT'].join('\r\n'); });
+    saveFile('rappels-carnet-patte.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Carnet Patte//FR', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n'));
+  }
+  // confettis : courts, et rien du tout si la personne préfère moins d'animations
+  function confetti() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = document.createElement('canvas');
+    c.className = 'confetti'; c.width = innerWidth; c.height = innerHeight;
+    document.body.appendChild(c);
+    const ctx = c.getContext('2d'), cols = ['#1E6F5C', '#E0A33B', '#C4492F', '#56C3A0', '#F0DCC0'];
+    const parts = Array.from({ length: 70 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4, w: 5 + Math.random() * 5, h: 7 + Math.random() * 6, vy: 1.6 + Math.random() * 2.4, vx: -1 + Math.random() * 2, a: Math.random() * Math.PI, va: -0.12 + Math.random() * 0.24, col: cols[(Math.random() * cols.length) | 0] }));
+    const t0 = performance.now();
+    (function frame(t) {
+      ctx.clearRect(0, 0, c.width, c.height);
+      parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.a += p.va;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); });
+      if (t - t0 < 3200) requestAnimationFrame(frame); else c.remove();
+    })(t0);
+  }
+  function birthdayCheck() {
+    const y = new Date().getFullYear();
+    S.pets.filter(isBday).forEach(p => {
+      const k = LS + '-bday-' + p.id + '-' + y;
+      if (lsGet(k)) return;
+      lsSet(k, 1);
+      const a = bdayAge(p);
+      toast('Joyeux anniversaire ' + (p.name || '') + (a ? ' — ' + a + ' an' + (a > 1 ? 's' : '') + ' !' : ' !'));
+      confetti();
+    });
+  }
+  function bdayCard(list) {
+    return `<div class="card bday">
+      <div class="bhead">${list.map(p => avatarHtml(p, 52)).join('')}
+        <div><h3>Joyeux anniversaire ${esc(list.map(p => p.name).join(' et '))} !</h3>
+        <div class="hint">${esc(list.map(p => (bdayAge(p) ? bdayAge(p) + ' an' + (bdayAge(p) > 1 ? 's' : '') : 'un an de plus') + ' aujourd’hui').join(' · '))}</div></div></div>
+      <div class="actions" style="margin-top:12px">
+        ${list.map(p => `<a class="btn sm" target="_blank" rel="noopener" href="${gcal('Anniversaire de ' + p.name, nextBday(p), 'Rappel annuel — Carnet Patte')}&recur=RRULE:FREQ=YEARLY">Mettre l’anniversaire de ${esc(p.name)} dans mon agenda</a>`).join('')}
+      </div></div>`;
+  }
+  function accueil() {
+    const due = allDue(60), late = due.filter(x => x.n < 0), month = due.filter(x => x.n >= 0 && x.n <= 30), soon = due.filter(x => x.n > 30);
+    const allExp = S.pets.flatMap(p => expensesOf(p).map(e => ({ ...e, pet: p })));
+    const y12 = new Date(today()); y12.setFullYear(y12.getFullYear() - 1);
+    const tot12 = allExp.filter(x => x.date >= iso(y12)).reduce((s, x) => s + x.amount, 0);
+    const toCheck = S.pets.filter(p => vaxGaps(p).length || vaxUnsure(p).length).length;
+    const hour = new Date().getHours();
+    const hello = hour >= 5 && hour < 18 ? 'Bonjour' : 'Bonsoir';
+    const dueRow = x => { const s = status(x.next); return `<div class="row"><span class="mini">${avatarHtml(x.pet, 28)}</span><div class="main"><div class="t">${esc(x.t)}</div><div class="s">${esc(x.pet.name)} · ${esc(x.kind)}</div></div><span class="when">${fmt(x.next)}</span><span class="pill ${s.cls}">${s.txt}</span></div>`; };
+    return `<section class="panel">
+      <div class="home">
+        <div class="heads">${pixelSvg(DOG, 84)}${pixelSvg(CAT, 84)}</div>
+        <div><h2>${hello}${S.owner && S.owner.name ? ' ' + esc(S.owner.name.split(' ')[0]) : ''}</h2>
+        <div class="sub">${S.pets.length ? S.pets.length + (S.pets.length > 1 ? ' animaux suivis' : ' animal suivi') + ' · ' + (late.length ? late.length + ' rappel' + (late.length > 1 ? 's' : '') + ' en retard' : month.length ? month.length + ' échéance' + (month.length > 1 ? 's' : '') + ' ce mois-ci' : toCheck ? 'vaccins à vérifier pour ' + toCheck + (toCheck > 1 ? ' animaux' : ' animal') : 'rien d’urgent') : 'Crée la fiche de ton premier compagnon'}</div></div>
+      </div>
+      ${S.pets.filter(isBday).length ? bdayCard(S.pets.filter(isBday)) : ''}
+      ${S.pets.length ? `<div class="petgrid">${S.pets.map(p => { const nx = upcoming(p).filter(x => x.kind !== 'Anniversaire')[0]; let s = nx ? status(nx.next) : null;
+        if ((!s || s.cls === 'ok' || s.cls === 'soon' || s.cls === 'none') && (vaxGaps(p).length || vaxUnsure(p).length)) s = { cls: 'warn', txt: 'Vaccins à vérifier' };
+        return `<button class="petcard" data-pet="${esc(p.id)}" data-go="fiche">${avatarHtml(p, 52)}<div class="main"><div class="t">${esc(p.name)}</div><div class="s">${esc([speciesLabel(p), p.birth ? age(p.birth) : ''].filter(Boolean).join(' · '))}</div></div>${s ? `<span class="pill ${s.cls}">${s.txt}</span>` : ''}</button>`; }).join('')}
+        <button class="petcard add" data-act="newPet"><span class="av px" style="width:52px;height:52px">${pixelSvg(PAW, 44)}</span><div class="main"><div class="t">Ajouter un animal</div><div class="s">Chien, chat, lapin, cochon d’Inde, hamster…</div></div></button></div>` : ''}
+      ${!S.pets.length ? `<div class="card first"><span class="av px" style="width:64px;height:64px">${pixelSvg(PAW, 54)}</span>
+        <div class="main"><h3>Commence par la fiche de ton animal</h3><div class="hint">Son nom, son espèce et sa date de naissance suffisent. Ensuite, recopie ses vaccins depuis le passeport : Carnet Patte calcule les rappels.</div>
+        <button class="btn primary" data-act="newPet">Créer sa fiche</button></div></div>`
+      : late.length || month.length ? `<div class="card"><div class="sechead" style="margin-bottom:8px"><h3>Ce mois-ci</h3><button class="btn sm" data-act="agenda">Tous les rappels</button></div>
+        <div class="list">${[...late, ...month].map(dueRow).join('')}</div></div>` : toCheck ? `<div class="card check"><span class="label">À vérifier</span><div class="ct">${esc(S.pets.filter(p => vaxGaps(p).length || vaxUnsure(p).length).map(p => p.name + ' : ' + [vaxGaps(p).length ? vaxGaps(p).length + ' vaccin' + (vaxGaps(p).length > 1 ? 's essentiels manquent' : ' essentiel manque') : '', vaxUnsure(p).length ? 'durée à confirmer' : ''].filter(Boolean).join(', ')).join(' · '))}</div>
+        <div class="actions">${S.pets.filter(p => vaxGaps(p).length || vaxUnsure(p).length).map(p => `<button class="btn sm" data-pet="${esc(p.id)}" data-go="vaccins">Vaccins de ${esc(p.name)}</button>`).join('')}</div></div>`
+      : `<div class="card"><div class="sechead"><h3>Rien à faire ce mois-ci</h3><button class="btn sm" data-act="agenda">Tous les rappels</button></div></div>`}
+      ${soon.length ? `<div class="card"><span class="label">À prévoir sous 60 jours</span><div class="list" style="margin-top:6px">${soon.map(dueRow).join('')}</div></div>` : ''}
+      ${tot12 ? `<div class="card"><div class="sechead" style="margin-bottom:8px"><h3>Dépenses du foyer</h3><span class="big mono">${eur(tot12)}</span></div>
+        <div class="hint">sur 12 mois · ${S.pets.map(p => esc(p.name) + ' ' + eur(allExp.filter(x => x.pet.id === p.id && x.date >= iso(y12)).reduce((s, x) => s + x.amount, 0))).join(' · ')}</div></div>` : ''}
+      ${notifCard()}
+      <div class="card pal"><div class="sechead"><h3>Couleurs à tester</h3><div class="seg">${PALS.map(([k, n]) => `<button data-pal="${k}" aria-pressed="${curPal() === k}">${n}</button>`).join('')}</div></div>
+        <div class="hint" style="margin-top:6px">Deux palettes tirées des combinaisons de Sanzo Wada (1-203 et 2-125). Dis-nous laquelle tu préfères.</div></div>
+      <div class="actions">
+        <button class="btn" data-act="agenda">Rappels</button>
+        <button class="btn" data-tab="carte">Lieux</button>
+        <button class="btn" data-tab="actus">Actus des enseignes${newActus() ? ` <span class="dot ok" role="img" aria-label="${newActus()} nouvelle(s)"></span>` : ''}</button>
+        <button class="btn ghost" data-act="owner">Mes coordonnées</button>
+      </div>
+    </section>`;
+  }
+
+  function render() {
+    renderTop();
+    const p = pet();
+    const m = $('#main');
+    m.setAttribute('aria-labelledby', 'tab-' + (TABS.some(t => t[0] === S.tab) ? S.tab : S.tab === 'actus' ? 'carte' : 'fiche'));
+    if (!p && S.tab !== 'carte' && S.tab !== 'actus' && S.tab !== 'accueil') {
+      m.innerHTML = S.loaded ? `<div class="empty" style="margin-top:24px"><h2 style="font-size:22px">Ton carnet est vide</h2>Crée la fiche de ton premier compagnon : identité, vaccins, vétérinaire.<button class="btn primary" data-act="newPet">Créer une fiche</button></div>` : '<div class="empty" style="margin-top:24px">Ouverture du carnet…</div>';
+      return;
+    }
+    const body = { accueil, fiche, vaccins, soins, veto, carte, actus }[S.tab] || fiche;
+    m.innerHTML = (['carte', 'actus', 'accueil'].includes(S.tab) ? '' : heroHtml(p)) + body(p);
+    if (S.tab === 'carte' && LV.st === 'ok') drawMap();
+  }
+
+  // ---------- events ----------
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button,[data-pet]'); if (!t) return;
+    const p = pet();
+    if (t.dataset.pet) { S.cur = t.dataset.pet; if (t.dataset.go) S.tab = t.dataset.go; saveUi(); render(); window.scrollTo({ top: 0 }); return; }
+    if (t.dataset.exp) return editExpense(p, (p.depenses || []).find(x => x.id === t.dataset.exp));
+    if (t.dataset.jphoto) return pickDocs(p.id, 'Photo', { mode: 'journal', journalId: t.dataset.jphoto });
+    if (t.dataset.tab) { S.tab = t.dataset.tab; if (S.tab === 'actus') S.seenActus = Date.now(); saveUi(); render(); window.scrollTo({ top: 0 }); return; }
+    if (t.dataset.afilter) { S.actuFilter = t.dataset.afilter; render(); return; }
+    if (t.dataset.actu) return editActu(S.actus.find(a => a.id === t.dataset.actu));
+    if (t.dataset.brand) return editBrand((S.lieux.brands || []).find(b => b.id === t.dataset.brand));
+    if (t.id === 'addPet') return newPet();
+    if (t.id === 'urgBtn') return urgencePanel();
+    if (t.dataset.urg) return urgencePanel(t.dataset.urg);
+    if (t.dataset.copy) { (navigator.clipboard ? navigator.clipboard.writeText(t.dataset.copy) : Promise.reject()).then(() => toast('Numéro copié'), () => toast('Copie impossible : sélectionne le numéro à la main.')); return; }
+    if (t.dataset.lcat) { LV.on[t.dataset.lcat] = !LV.on[t.dataset.lcat]; render(); return; }
+    if (t.dataset.pal) { lsSet(LS + '-pal', t.dataset.pal); applyPal(); render(); return; }
+    if (t.dataset.mode) { S.lieux = { ...S.lieux, mode: t.dataset.mode }; saveLieux(); return; }
+    if (t.dataset.vax) return editVax(p, p.vaccines.find(v => v.id === t.dataset.vax));
+    if (t.dataset.addvax) return editVax(p, null, { name: t.dataset.addvax });
+    if (t.dataset.renew) return renewVax(p, p.vaccines.find(v => v.id === t.dataset.renew));
+    if (t.dataset.soin) return editSoin(p, p.soins.find(v => v.id === t.dataset.soin));
+    if (t.dataset.place) return editPlace(S.lieux.items.find(v => v.id === t.dataset.place));
+    if (t.dataset.doc) return editDoc(p, p.docs.find(v => v.id === t.dataset.doc));
+    if (t.dataset.journal) return editJournal(p, p.journal.find(v => v.id === t.dataset.journal));
+    if (t.dataset.copyvet) { const o = S.pets.find(x => x.id === t.dataset.copyvet); savePet({ ...p, vet: { ...o.vet } }); toast('Infos reprises'); return; }
+    switch (t.dataset.act) {
+      case 'newPet': return newPet();
+      case 'editPet': return editPet(p);
+      case 'addVax': return editVax(p);
+      case 'addSoin': return editSoin(p);
+      case 'editVet': return editVet(p);
+      case 'addPlace': return editPlace();
+      case 'addActu': return editActu();
+      case 'addBrand': return editBrand();
+      case 'addDoc': return pickDocs(p.id);
+      case 'photo': return pickDocs(p.id, 'Photo', { mode: 'photo' });
+      case 'addExpense': return editExpense(p);
+      case 'agenda': return agendaPanel();
+      case 'welcome': return welcome();
+      case 'locate': return liveLocate();
+      case 'wider': LV.radius = 10000; return liveFetch();
+      case 'notifs': return enableNotifs();
+      case 'testNotif': return notify('Thalie : rappel typhus dans 7 jours', 'Ceci est un rappel test de Carnet Patte.', 'test-' + Date.now()).then(() => toast('Rappel test envoyé'), () => toast('Envoi impossible'));
+      case 'delPetYes': $('#dlg').close?.(); deletePet(p.id); toast('Fiche supprimée'); return;
+      case 'delPet':
+        openPanel('Supprimer la fiche ?', `<div class="hint">La fiche de ${esc(p.name || 'cet animal')} sera supprimée définitivement, avec ses vaccins, soins, journal, dépenses et documents.</div>`, '<button type="button" class="btn danger" data-act="delPetYes">Supprimer définitivement</button>');
+        return;
+      case 'addJournal': return editJournal(p);
+      case 'qr': return showQR(p);
+      case 'lost': return urgencePanel('lost');
+      case 'saveChip': { const v = ($('#urgChip')?.value || '').trim(); if (!v) { toast('Saisis le numéro de puce.'); return; } savePet({ ...p, chip: v }); toast('Numéro de puce enregistré'); return urgencePanel('lost'); }
+      case 'poster': return pdfPerdu(p);
+      case 'pdfCarnet': return pdfCarnet(p);
+      case 'pdfGarde': return pdfGarde(p);
+      case 'exportJson': return exportJson();
+      case 'ics': return exportIcs();
+      case 'owner': return editOwner();
+      case 'rdv': return askRdv(p);
+      case 'fixVax': {
+        const list = (p.vaccines || []).map(v => { const f = vaxFix(p, v); return f ? { ...v, next: f } : v; });
+        savePet({ ...p, vaccines: list }); toast('Rappels alignés sur le calendrier vaccinal'); return;
+      }
+    }
+  });
+  $('#tabs').addEventListener('keydown', e => {
+    const tabs = [...document.querySelectorAll('#tabs .tab')], i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault();
+    const k = tabs[(j + tabs.length) % tabs.length].dataset.tab;
+    S.tab = k; saveUi(); render(); document.getElementById('tab-' + k)?.focus();
+  });
+  document.addEventListener('submit', e => {
+    if (e.target.dataset?.form === 'lcity') { e.preventDefault(); LV.cityq = $('#lcityq')?.value || ''; liveCity(LV.cityq); }
+  });
+  let ct;
+  document.addEventListener('input', e => {
+    if (e.target.id === 'city') { const v = e.target.value; S.lieux.city = v; clearTimeout(ct);
+      ct = setTimeout(() => { const pos = e.target.selectionStart; saveLieux(); const el = $('#city'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }, 600); }
+  });
+
+  // ---------- boot ----------
+  render(); setSync('load');
+  window.addEventListener('online', () => { setSync(queue.length ? 'pending' : 'ok'); flush(); });
+  window.addEventListener('offline', () => setSync('off'));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); checkReminders(); } });
+  if (!inClaude() && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(() => checkReminders()).catch(() => {});
+  else setTimeout(() => checkReminders(), 0);
+  (async () => {
+    const use = n => (window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
+    if (BETA) {
+      S.downloads = await use('downloads'); S.loaded = true; setSync('local'); render(); birthdayCheck();
+      const h1 = document.querySelector('.brand h1'); if (h1 && !h1.querySelector('.example')) h1.insertAdjacentHTML('beforeend', '<span class="example">Test</span>');
+      if (!lsGet(LS + '-hello')) { lsSet(LS + '-hello', 1); welcome(); }
+      return;
+    }
+    const [db, assets, downloads] = await Promise.all([use('db'), use('assets'), use('downloads')]);
+    S.assets = assets; S.downloads = downloads;
+    S.loaded = true;
+    if (!db) { setSync('local'); render(); birthdayCheck(); return; }
+    S.db = db; setSync(queue.length ? 'pending' : 'ok'); flush(); birthdayCheck();
+    db.doc('settings/proprio').onSnapshot(snap => { if (snap.exists) { S.owner = snap.data(); cache(); render(); } }, () => {});
+    db.collection('pets').onSnapshot(snap => {
+      S.pets = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      if (S.cur && !S.pets.some(p => p.id === S.cur)) S.cur = S.pets[0]?.id || null;
+      cache(); render();
+      if (S.sync !== 'pending') setSync('ok');
+    }, () => setSync('off'));
+    db.doc('lieux/favoris').onSnapshot(snap => {
+      if (snap.exists) { const d = snap.data(); S.lieux = { mode: 'city', city: '', items: [], brands: [], ...d }; }
+      cache();
+      if (document.activeElement?.id !== 'city') render();
+    }, () => {});
+    db.collection('actus').onSnapshot(snap => {
+      S.actus = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+      cache(); render();
+    }, () => {});
+  })();
+})();
+</script>
+
+</body></html>
+</body></html>
