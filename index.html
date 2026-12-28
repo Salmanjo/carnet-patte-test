@@ -420,6 +420,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   body.printing dialog .db{overflow:visible}
   body.printing .qrtxt{font-size:14px;background:#fff;border:1px solid #999}
 }
+.pdfprev{display:flex;flex-direction:column;gap:12px;background:var(--sunk);border-radius:8px;padding:10px;max-height:62dvh;overflow:auto}
+.pdfprev canvas{display:block;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 </style>
 
 <div class="wrap">
@@ -1396,7 +1398,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     line('Propriétaire', o.name); line('Téléphone', o.phone); line('Autre contact', o.phone2); line('E-mail', o.email);
     d.setFontSize(9); d.setTextColor(120);
     d.text('En cas de perte : déclarer sur filalapat.fr (fichier national I-CAD) avec le numéro de puce.', 14, 280);
-    saveFile('carte-garde-' + slug(p.name) + '.pdf', d.output('blob'));
+    previewPdf('carte-garde-' + slug(p.name) + '.pdf', d.output('blob'));
   }
   const slug = s => (s || 'animal').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   function pdfCarnet(p) {
@@ -1427,7 +1429,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     y += 3; h2('Vétérinaire');
     [['Praticien', v.doctor], ['Cabinet', v.clinic], ['Adresse', v.address], ['Téléphone', v.phone], ['E-mail', v.email], ['Horaires', (v.hours || '').replace(/\n/g, ' · ')], ['Urgences', [v.emergency, v.emergencyPhone].filter(Boolean).join(' · ')]].forEach(([a, b]) => { if (b) row(a, b); });
     if ((p.docs || []).length) { y += 3; h2('Documents attachés'); p.docs.forEach(x => row(x.name, x.kind, fmt(x.date))); para('Ces documents restent dans l’app ; ce PDF en donne la liste.'); }
-    saveFile('carnet-' + slug(p.name) + '.pdf', d.output('blob'));
+    previewPdf('carnet-' + slug(p.name) + '.pdf', d.output('blob'));
   }
   function exportJson() {
     const data = JSON.stringify({ app: 'Carnet Patte', exportedAt: new Date().toISOString(), owner: S.owner || {}, pets: S.pets, lieux: S.lieux, actus: S.actus }, null, 2);
@@ -1538,7 +1540,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     if (o.name || o.phone2) { d.setFont('helvetica', 'normal'); d.setFontSize(12); d.text([o.name, o.phone2].filter(Boolean).join(' · '), 105, y + 25, { align: 'center' }); }
     d.setFontSize(10); d.setTextColor(90); d.text('Tout vétérinaire peut lire sa puce et retrouver ses propriétaires.', 105, 285, { align: 'center' });
     if (!o.phone) toast('Affiche créée sans téléphone : ajoute-le dans Mes coordonnées.');
-    saveFile('perdu-' + slug(p.name) + '.pdf', d.output('blob'));
+    previewPdf('perdu-' + slug(p.name) + '.pdf', d.output('blob'));
   }
 
   // ---------- links ----------
@@ -1907,6 +1909,33 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   function printGarde() {
     if (inClaude()) return toast('L’impression n’est pas possible dans une page Claude : utilise « Enregistrer en PDF ».');
     document.body.classList.add('printing'); setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 50);
+  }
+
+  // ---------- aperçu des PDF avant de les enregistrer ----------
+  // pdf.js dessine les pages dans l'app : marche partout, même sur les téléphones qui n'affichent pas les PDF intégrés.
+  let pdfjsP = null, pendingPdf = null;
+  const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  function pdfjs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return pdfjsP || (pdfjsP = new Promise((ok, ko) => document.head.append(Object.assign(document.createElement('script'), {
+      src: PDFJS + 'pdf.min.js', onload: () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(window.pdfjsLib); }, onerror: () => { pdfjsP = null; ko(); } }))));
+  }
+  async function previewPdf(name, blob) {
+    pendingPdf = { name, blob };
+    openPanel('Aperçu : ' + name, '<div class="pdfprev" id="pdfPrev"><div class="hint">Préparation de l’aperçu…</div></div>',
+      '<button type="button" class="btn primary" data-act="savePdf">Enregistrer le PDF</button>');
+    try {
+      const lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise, box = $('#pdfPrev');
+      if (!box) return; box.innerHTML = '';
+      const w = Math.min(box.clientWidth || 480, 900);
+      for (let i = 1; i <= Math.min(doc.numPages, 6); i++) {
+        const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const vp = pg.getViewport({ scale: w / v1.width * dpr }), c = document.createElement('canvas');
+        c.width = vp.width; c.height = vp.height; c.style.width = '100%'; c.setAttribute('aria-label', 'Page ' + i);
+        box.append(c); await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      }
+      if (doc.numPages > 6) box.insertAdjacentHTML('beforeend', `<div class="hint">${doc.numPages - 6} page(s) de plus dans le fichier.</div>`);
+    } catch (e) { const box = $('#pdfPrev'); if (box) box.innerHTML = '<div class="hint">Aperçu indisponible pour le moment. Tu peux quand même enregistrer le PDF.</div>'; }
   }
 
   const PALS = [['g', 'Nuit et citron', '1-295', ['#1E0E3F', '#FFF200', '#FDBF68']], ['h', 'Blanc et paon', '2-41', ['#FFFFFF', '#00727A', '#96D1AA']], ['i', 'Rose coquillage', '1-276', ['#FDE3D3', '#F37F94', '#AFD472']], ['j', 'Console rétro', '2-120', ['#DADFE0', '#007190', '#FFF200']], ['k', 'Terre cuite', '2-198', ['#FFFFFF', '#762C19', '#F37420']], ['l', 'Violet et menthe', '1-156', ['#EAF6EE', '#4F4086', '#D6B43E']], ['a', 'Crème et cannelle', '1-203', ['#FFF3C4', '#EEA78C', '#555832']], ['b', 'Cannelle et armoise', '2-125', ['#FBEEE3', '#EEB480', '#3E5F5C']], ['c', 'Soufre et bleu canard', '1-151', ['#F7F0CF', '#F99D1B', '#064F6E']], ['d', 'Corail et indigo', '2-214', ['#FDF3D3', '#F58E84', '#051230']], ['e', 'Lavande et bleu de Lyon', '2-19', ['#F3E6C9', '#B5B1D8', '#1C4286']], ['f', 'Pamplemousse et glacier', '2-186', ['#E6F0F2', '#F48067', '#111314']]];
@@ -2321,6 +2350,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       case 'feedback': return feedbackPanel();
       case 'sendFb': return sendFeedback();
       case 'printGarde': return printGarde();
+      case 'savePdf': if (pendingPdf) saveFile(pendingPdf.name, pendingPdf.blob); return;
       case 'testNotif': return notify('Thalie : rappel typhus dans 7 jours', 'Ceci est un rappel test de Carnet Patte.', 'test-' + Date.now()).then(() => toast('Rappel test envoyé'), () => toast('Envoi impossible'));
       case 'delPetYes': $('#dlg').close?.(); deletePet(p.id); toast('Fiche supprimée'); return;
       case 'delPet':
