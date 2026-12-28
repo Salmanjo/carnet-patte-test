@@ -1464,6 +1464,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
         <button class="btn primary" data-act="qr">Carte de garde (QR)</button>
         <button class="btn" data-act="pdfCarnet">Carnet en PDF</button>
         <button class="btn" data-act="exportJson">Exporter mes données</button>
+        <button class="btn" data-act="importJson">Importer une sauvegarde</button>
         <button class="btn ghost" data-act="owner">Mes coordonnées</button>
         <button class="btn ghost" data-act="welcome">À propos du test</button>
       </div>
@@ -1668,7 +1669,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   }
   async function liveFetch() {
     LV.st = 'loading'; render();
-    const a = `around:${LV.radius},${LV.pos.lat.toFixed(5)},${LV.pos.lon.toFixed(5)}`;
+    const a = `around:${LV.radius + 150},${LV.pos.lat.toFixed(3)},${LV.pos.lon.toFixed(3)}`;
     const body = '[out:json][timeout:25];(' + LIVE_CATS.map(c => c.q(a)).join('') + ');out center tags 300;';
     let j = null, last;
     for (const url of OVERPASS) {
@@ -1936,6 +1937,51 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       }
       if (doc.numPages > 6) box.insertAdjacentHTML('beforeend', `<div class="hint">${doc.numPages - 6} page(s) de plus dans le fichier.</div>`);
     } catch (e) { const box = $('#pdfPrev'); if (box) box.innerHTML = '<div class="hint">Aperçu indisponible pour le moment. Tu peux quand même enregistrer le PDF.</div>'; }
+  }
+
+  // ---------- importer une sauvegarde JSON (export de n'importe quelle version de Carnet Patte) ----------
+  const isDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const isImg = v => typeof v === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(v) && v.length < 3e6;
+  // nettoie récursivement : textes, nombres et dates seulement ; les pièces jointes stockées ailleurs ne suivent pas
+  function cleanImp(v, key, depth = 0) {
+    if (depth > 6) return undefined;
+    if (v == null) return v;
+    if (/^(date|next|birth|end|start)$/.test(key || '')) return isDay(v) ? v : undefined;
+    if (key === 'photoId') return isImg(v) ? v : undefined;
+    if (key === 'assetId') return undefined;
+    if (typeof v === 'string') return v.slice(0, 5000);
+    if (typeof v === 'number' || typeof v === 'boolean') return Number.isFinite(+v) ? v : undefined;
+    if (Array.isArray(v)) return v.slice(0, 2000).map(x => cleanImp(x, key === 'photos' ? 'photoId' : '', depth + 1)).filter(x => x !== undefined);
+    if (typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v).slice(0, 200)) { if (/^__proto__|constructor|prototype$/.test(k)) continue; const c = cleanImp(x, k, depth + 1); if (c !== undefined) o[k] = c; } return o; }
+    return undefined;
+  }
+  let importData = null;
+  function pickJson() {
+    const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/json,.json' });
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      if (f.size > 30e6) return toast('Fichier trop lourd.');
+      let j; try { j = JSON.parse(await f.text()); } catch (e) { return toast('Ce fichier n’est pas une sauvegarde Carnet Patte.'); }
+      const pets = Array.isArray(j?.pets) ? j.pets.filter(p => p && typeof p === 'object' && typeof p.name === 'string').map(p => cleanImp(p, '')).map(p => ({ ...p, id: String(p.id || uid()).slice(0, 40) })) : [];
+      if (!pets.length) return toast('Aucun animal trouvé dans ce fichier.');
+      importData = { pets, owner: cleanImp(j.owner || {}, ''), lieux: j.lieux ? cleanImp(j.lieux, '') : null };
+      const same = pets.filter(p => S.pets.some(x => x.id === p.id));
+      openPanel('Importer une sauvegarde',
+        `<div class="hint">${pets.length} fiche${pets.length > 1 ? 's' : ''} trouvée${pets.length > 1 ? 's' : ''} : <strong>${esc(pets.map(p => p.name).join(', '))}</strong>${j.exportedAt && isDay(String(j.exportedAt).slice(0, 10)) ? ', sauvegarde du ' + fmt(String(j.exportedAt).slice(0, 10)) : ''}.</div>
+         ${same.length ? `<div class="card warnc">${esc(same.map(p => p.name).join(', '))} existe${same.length > 1 ? 'nt' : ''} déjà ici : la version du fichier remplacera celle de ce téléphone.</div>` : ''}
+         <div class="hint">Les documents joints (ordonnances, radios) ne suivent pas : ils restent dans l’app d’origine.</div>`,
+        '<button type="button" class="btn primary" data-act="doImport">Importer</button>');
+    };
+    inp.click();
+  }
+  function doImport() {
+    if (!importData) return;
+    const ids = new Set(importData.pets.map(p => p.id));
+    S.pets = [...S.pets.filter(p => !ids.has(p.id)), ...importData.pets];
+    if (!(S.owner && S.owner.name) && importData.owner) S.owner = importData.owner;
+    if (importData.lieux && !(S.lieux.items || []).length) S.lieux = { mode: 'near', city: '', items: [], brands: [], ...importData.lieux };
+    S.cur = importData.pets[0].id; const n = importData.pets.length; importData = null;
+    cache(); $('#dlg').close?.(); render(); toast(n + ' fiche' + (n > 1 ? 's importées' : ' importée'));
   }
 
   const PALS = [['g', 'Nuit et citron', '1-295', ['#1E0E3F', '#FFF200', '#FDBF68']], ['h', 'Blanc et paon', '2-41', ['#FFFFFF', '#00727A', '#96D1AA']], ['i', 'Rose coquillage', '1-276', ['#FDE3D3', '#F37F94', '#AFD472']], ['j', 'Console rétro', '2-120', ['#DADFE0', '#007190', '#FFF200']], ['k', 'Terre cuite', '2-198', ['#FFFFFF', '#762C19', '#F37420']], ['l', 'Violet et menthe', '1-156', ['#EAF6EE', '#4F4086', '#D6B43E']], ['a', 'Crème et cannelle', '1-203', ['#FFF3C4', '#EEA78C', '#555832']], ['b', 'Cannelle et armoise', '2-125', ['#FBEEE3', '#EEB480', '#3E5F5C']], ['c', 'Soufre et bleu canard', '1-151', ['#F7F0CF', '#F99D1B', '#064F6E']], ['d', 'Corail et indigo', '2-214', ['#FDF3D3', '#F58E84', '#051230']], ['e', 'Lavande et bleu de Lyon', '2-19', ['#F3E6C9', '#B5B1D8', '#1C4286']], ['f', 'Pamplemousse et glacier', '2-186', ['#E6F0F2', '#F48067', '#111314']]];
@@ -2263,7 +2309,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
         <button class="petcard add" data-act="newPet"><span class="av px" style="width:52px;height:52px">${pixelSvg(PAW, 44)}</span><div class="main"><div class="t">Ajouter un animal</div><div class="s">Chien, chat, lapin, cochon d’Inde, hamster…</div></div></button></div>` : ''}
       ${!S.pets.length ? `<div class="card first"><span class="av px" style="width:64px;height:64px">${pixelSvg(PAW, 54)}</span>
         <div class="main"><h3>Commence par la fiche de ton animal</h3><div class="hint">Son nom, son espèce et sa date de naissance suffisent. Ensuite, recopie ses vaccins depuis le passeport : Carnet Patte calcule les rappels.</div>
-        <button class="btn primary" data-act="newPet">Créer sa fiche</button></div></div>`
+        <div class="actions"><button class="btn primary" data-act="newPet">Créer sa fiche</button><button class="btn" data-act="importJson">J’ai une sauvegarde</button></div></div></div>`
       : late.length || month.length ? `<div class="card"><div class="sechead" style="margin-bottom:8px"><h3>Ce mois-ci</h3><button class="btn sm" data-act="agenda">Tous les rappels</button></div>
         <div class="list">${[...late, ...month].map(dueRow).join('')}</div></div>` : toCheck ? `<div class="card check"><span class="label">À vérifier</span><div class="ct">${esc(S.pets.filter(p => vaxGaps(p).length || vaxUnsure(p).length).map(p => p.name + ' : ' + [vaxGaps(p).length ? vaxGaps(p).length + ' vaccin' + (vaxGaps(p).length > 1 ? 's essentiels manquent' : ' essentiel manque') : '', vaxUnsure(p).length ? 'durée à confirmer' : ''].filter(Boolean).join(', ')).join(' · '))}</div>
         <div class="actions">${S.pets.filter(p => vaxGaps(p).length || vaxUnsure(p).length).map(p => `<button class="btn sm" data-pet="${esc(p.id)}" data-go="vaccins">Vaccins de ${esc(p.name)}</button>`).join('')}</div></div>`
@@ -2350,6 +2396,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       case 'feedback': return feedbackPanel();
       case 'sendFb': return sendFeedback();
       case 'printGarde': return printGarde();
+      case 'importJson': return pickJson();
+      case 'doImport': return doImport();
       case 'savePdf': if (pendingPdf) saveFile(pendingPdf.name, pendingPdf.blob); return;
       case 'testNotif': return notify('Thalie : rappel typhus dans 7 jours', 'Ceci est un rappel test de Carnet Patte.', 'test-' + Date.now()).then(() => toast('Rappel test envoyé'), () => toast('Envoi impossible'));
       case 'delPetYes': $('#dlg').close?.(); deletePet(p.id); toast('Fiche supprimée'); return;

@@ -1,12 +1,18 @@
 // Carnet Patte : service worker de la version installable.
 // 1) garde l'app disponible hors ligne ; 2) vérifie les rappels en arrière-plan (Android, app installée).
-const V = 'cp-app-v7';
+const V = 'cp-app-v8';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cp-app-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;   // cartes, polices, OSM : réseau direct
+  if (e.request.method !== 'GET') return;
+  // bibliothèques (PDF, QR, carte) et polices : gardées après la première visite, pour la carte de garde et le PDF hors ligne
+  if (/^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.hostname)) {
+    e.respondWith(caches.open('cp-libs').then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }))));
+    return;
+  }
+  if (u.origin !== location.origin) return;   // tuiles de carte, OSM, Apps Script : réseau direct
   e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)); return r; })
     .catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
 });
