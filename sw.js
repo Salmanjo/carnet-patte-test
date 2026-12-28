@@ -1,6 +1,6 @@
 // Carnet Patte : service worker de la version installable.
 // 1) garde l'app disponible hors ligne ; 2) vérifie les rappels en arrière-plan (Android, app installée).
-const V = 'cp-app-v2';
+const V = 'cp-app-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cp-app-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -13,17 +13,21 @@ self.addEventListener('fetch', e => {
 // rappels en tâche de fond : la page dépose la liste dans le cache 'cp-data'
 const daysTo = s => { const [y, m, d] = s.split('-').map(Number); const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(y, m - 1, d) - t) / 864e5); };
 const stageOf = n => n <= -7 ? (n >= -30 ? 'J+7' : null) : n < 0 ? null : n === 0 ? 'J' : n <= 7 ? 'J-7' : n <= 30 ? 'J-30' : null;
-async function bgCheck() {
+async function bgCheck(all) {
   const c = await caches.open('cp-data');
-  const r = await c.match('rappels.json'); if (!r) return;
+  const r = await c.match('rappels.json'); if (!r) return 0;
   const list = await r.json(), sr = await c.match('envoyes.json'), sent = sr ? await sr.json() : {};
-  const fresh = list.map(x => ({ ...x, n: daysTo(x.next) })).filter(x => { const st = stageOf(x.n); if (!st || sent[x.key + '|' + st]) return false; sent[x.key + '|' + st] = Date.now(); return true; });
+  const fresh = list.map(x => ({ ...x, n: daysTo(x.next) })).filter(x => { const st = stageOf(x.n); if (!st || (sent[x.key + '|' + st] && !all)) return false; sent[x.key + '|' + st] = Date.now(); return true; });
   await c.put('envoyes.json', new Response(JSON.stringify(sent)));
-  if (!fresh.length) return;
+  if (!fresh.length) return 0;
   const when = n => n < 0 ? 'en retard' : n === 0 ? 'aujourd’hui' : 'dans ' + n + ' j';
   const title = fresh.length === 1 ? fresh[0].pet + ' : ' + fresh[0].t + ' ' + when(fresh[0].n) : fresh.length + ' rappels Carnet Patte';
   await self.registration.showNotification(title, { body: fresh.slice(0, 5).map(x => x.pet + ' : ' + x.t + ' (' + when(x.n) + ')').join('\n'), tag: 'cp-fond', icon: 'icon-192.png', badge: 'icon-192.png', lang: 'fr' });
+  return fresh.length;
 }
+// notification envoyée par le script Google (vide) : le texte vient des données du téléphone.
+// Une notification doit toujours s'afficher, sinon le navigateur peut retirer l'autorisation.
+self.addEventListener('push', e => e.waitUntil(bgCheck().catch(() => 0).then(n => n || bgCheck(true).catch(() => 0)).then(n => n || self.registration.showNotification('Carnet Patte', { body: 'Un rappel de vaccin ou de soin arrive. Ouvre ton carnet pour le voir.', tag: 'cp-fond', icon: 'icon-192.png', badge: 'icon-192.png', lang: 'fr' }))));
 self.addEventListener('periodicsync', e => { if (e.tag === 'rappels') e.waitUntil(bgCheck()); });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

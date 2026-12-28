@@ -424,7 +424,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   const pref = lsGet(LS + '-ui') || {};
   S.tab = pref.tab || 'accueil'; S.cur = pref.cur || null; S.seenActus = pref.seenActus || 0;
   const saveUi = () => lsSet(LS + '-ui', { tab: S.tab, cur: S.cur, seenActus: S.seenActus });
-  const cache = () => lsSet(LS, { pets: S.pets, lieux: S.lieux, actus: S.actus, owner: S.owner || {} });
+  const cache = () => { lsSet(LS, { pets: S.pets, lieux: S.lieux, actus: S.actus, owner: S.owner || {} }); window.__cpSync && window.__cpSync(); };
 
   // ---------- dates ----------
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -1701,37 +1701,40 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     return `<div class="card live"><div class="sechead"><h3>Autour de moi</h3>${LV.st === 'ok' ? `<span class="hint">${esc(LV.label)}</span>` : ''}</div>${go}<div class="lchips">${chips}</div>${body}</div>`;
   }
 
-  // ---------- rappels sur le téléphone (notifications locales) ----------
-  // Sans serveur : l'app vérifie les échéances à chaque ouverture et, sur Android avec l'app installée,
-  // en tâche de fond (Periodic Background Sync). Les vraies notifications push (app fermée, iPhone)
-  // demandent un serveur d'envoi : prévu pour la version hébergée suivante.
-  const NOTIF_KEY = LS + '-notifs';
+  // ---------- rappels sur le téléphone ----------
+  // Deux étages : 1) à chaque ouverture, l'app vérifie elle-même les échéances ;
+  // 2) si RAPPELS_URL est rempli, le téléphone s'abonne au script Google (Apps Script) qui envoie
+  //    chaque jour à 10 h une notification vide quand une date tombe à J-30, J-7, J ou J+7 :
+  //    le service worker écrit alors le texte avec les données du téléphone. Le script ne reçoit que des dates.
+  const RAPPELS_URL = '';   // URL « /exec » du déploiement Apps Script (pas secrète)
   const notifOk = () => 'Notification' in window && !inClaude();
+  const pushOk = () => !!RAPPELS_URL && 'PushManager' in window && 'serviceWorker' in navigator && !inClaude();
   const stageOf = n => n <= -7 ? (n >= -30 ? 'J+7' : null) : n < 0 ? null : n === 0 ? 'J' : n <= 7 ? 'J-7' : n <= 30 ? 'J-30' : null;
   const notifText = x => { const n = x.n;
     return { title: x.kind === 'Anniversaire' ? x.t : x.pet.name + ' : ' + (x.n < 0 ? 'rappel en retard, ' : x.n === 0 ? 'rappel aujourd’hui, ' : 'rappel dans ' + x.n + ' jour' + (x.n > 1 ? 's' : '') + ', ') + x.t,
       body: n < 0 ? `${x.kind} en retard de ${-n} jours (prévu le ${fmt(x.next)}). Si c’est fait, note-le dans Carnet Patte.`
-        : n === 0 ? `${x.kind} prévu aujourd’hui.` : `${x.kind} dans ${n} jour${n > 1 ? 's' : ''}, le ${fmtLong(x.next)}.` }; };
+        : n === 0 ? `${x.kind} prévu aujourd’hui.` : `${x.kind} prévu le ${fmtLong(x.next)}.` }; };
   async function swReg() { try { return 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; } catch (e) { return null; } }
   async function notify(title, body, tag) {
     const reg = await swReg(), opt = { body, tag, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'fr' };
     if (reg) return reg.showNotification(title, opt);
     return new Notification(title, opt);
   }
-  // liste des rappels à venir, copiée là où le service worker peut la lire
+  // mémoire commune avec le service worker (cache 'cp-data') : rappels à venir et rappels déjà envoyés
+  const cpData = async (name, val) => { try { if (!('caches' in window)) return null; const c = await caches.open('cp-data');
+    if (val === undefined) { const r = await c.match(name); return r ? r.json() : null; }
+    await c.put(name, new Response(JSON.stringify(val), { headers: { 'Content-Type': 'application/json' } })); } catch (e) { return null; } };
+  const dueKey = x => x.pet.id + '|' + x.kind + '|' + x.t + '|' + x.next;
   async function pushDueToSw() {
-    try { if (!('caches' in window)) return; const c = await caches.open('cp-data');
-      const list = allDue(31).filter(x => stageOf(x.n)).map(x => ({ key: x.pet.id + '|' + x.kind + '|' + x.t + '|' + x.next, next: x.next, kind: x.kind, t: x.t, pet: x.pet.name }));
-      await c.put('rappels.json', new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } }));
-    } catch (e) {}
+    await cpData('rappels.json', allDue(400).map(x => ({ key: dueKey(x), next: x.next, kind: x.kind, t: x.t, pet: x.pet.name })));
   }
   async function checkReminders(force) {
+    pushDueToSw(); syncServer();
     if (!notifOk() || Notification.permission !== 'granted') return 0;
-    const sent = lsGet(NOTIF_KEY) || {}; let k = 0;
-    const fresh = [];
+    const sent = (await cpData('envoyes.json')) || {}, fresh = [];
     for (const x of allDue(31)) {
       const st = stageOf(x.n); if (!st) continue;
-      const key = x.pet.id + '|' + x.kind + '|' + x.t + '|' + x.next + '|' + st;
+      const key = dueKey(x) + '|' + st;
       if (sent[key] && !force) continue;
       fresh.push(x); sent[key] = Date.now();
     }
@@ -1741,25 +1744,56 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       await notify(fresh.length + ' rappels pour ' + names.join(', ').replace(/, ([^,]*)$/, ' et $1'),
         fresh.slice(0, 5).map(x => x.pet.name + ' : ' + x.t + ' (' + (x.n < 0 ? 'en retard' : x.n === 0 ? 'aujourd’hui' : 'dans ' + x.n + ' j') + ')').join('\n'), 'cp-groupe').catch(() => {});
     }
-    k = fresh.length;
-    lsSet(NOTIF_KEY, sent); pushDueToSw(); return k;
+    await cpData('envoyes.json', sent); return fresh.length;
+  }
+  // --- abonnement au script d'envoi ---
+  const SUB_KEY = LS + '-push';
+  const b64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  const post = body => fetch(RAPPELS_URL, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }).then(r => r.json());
+  let syncT;
+  function syncServer(now) {
+    clearTimeout(syncT);
+    syncT = setTimeout(async () => {
+      const st = lsGet(SUB_KEY); if (!st || !pushOk()) return;
+      const dates = [...new Set(allDue(400).map(x => x.next))].sort(), sig = dates.join(' ');
+      if (sig === st.sig && Date.now() - (st.at || 0) < 7 * 864e5) return;   // rien de neuf (on reconfirme chaque semaine)
+      try { const reg = await swReg(), sub = reg && await reg.pushManager.getSubscription(); if (!sub) { lsSet(SUB_KEY, null); return; }
+        const j = sub.toJSON(), r = await post({ action: 'abonner', endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth, dates });
+        if (r.ok) lsSet(SUB_KEY, { sig, at: Date.now() }); } catch (e) {}
+    }, now ? 0 : 2500);
+  }
+  window.__cpSync = () => { syncServer(); pushDueToSw(); };
+  async function subscribePush() {
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, ko) => setTimeout(() => ko(new Error('sw')), 8000))]);
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const { cle } = await fetch(RAPPELS_URL).then(r => r.json()); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(cle) }); }
+    lsSet(SUB_KEY, { sig: '', at: 0 }); syncServer(true);
+  }
+  async function stopPush() {
+    try { const reg = await swReg(), sub = reg && await reg.pushManager.getSubscription();
+      if (sub) { await post({ action: 'desabonner', endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
+    lsSet(SUB_KEY, null); render(); toast('Rappels coupés sur ce téléphone');
   }
   async function enableNotifs() {
     if (!notifOk()) return toast(inClaude() ? 'Les notifications ne sont pas possibles dans une page Claude.' : 'Ce navigateur ne gère pas les notifications.');
     const r = await Notification.requestPermission();
     if (r !== 'granted') { render(); return toast('Notifications refusées. Tu peux changer ça dans les réglages du navigateur.'); }
-    try { const reg = await swReg(); if (reg && reg.periodicSync) await reg.periodicSync.register('rappels', { minInterval: 12 * 3600e3 }); } catch (e) {}
+    if (pushOk()) { try { await subscribePush(); } catch (e) { toast('Abonnement aux rappels impossible pour le moment. Réessaie plus tard.'); } }
+    else { try { const reg = await swReg(); if (reg && reg.periodicSync) await reg.periodicSync.register('rappels', { minInterval: 12 * 3600e3 }); } catch (e) {} }
     const k = await checkReminders(); render();
-    toast(k ? k + ' rappel' + (k > 1 ? 's' : '') + ' envoyé' + (k > 1 ? 's' : '') : 'Rappels activés');
+    toast(k ? k + ' rappel' + (k > 1 ? 's' : '') + ' en cours' : 'Rappels activés');
   }
   function notifCard() {
     const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const pushed = !!lsGet(SUB_KEY), paliers = '30 jours avant, 7 jours avant, le jour J, puis une relance 7 jours après si rien n’est noté';
     let state, btn = '';
-    if (inClaude()) state = 'Pas possible dans une page Claude. Dans la version installable, Carnet Patte te prévient 30 jours et 7 jours avant chaque rappel, le jour J, puis une fois 7 jours après s’il n’est pas noté.';
+    if (inClaude()) state = 'Pas possible dans une page Claude. Dans l’app installée, Carnet Patte te prévient ' + paliers + '.';
     else if (!('Notification' in window)) state = ios && !standalone ? 'Sur iPhone, ajoute d’abord Carnet Patte à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »), puis ouvre-le depuis l’icône.' : 'Ce navigateur ne gère pas les notifications.';
-    else if (Notification.permission === 'granted') { state = 'Actifs : 30 jours avant, 7 jours avant, le jour J, et une relance 7 jours après si rien n’est noté. Vérifiés à chaque ouverture de l’app' + ((window.ServiceWorkerRegistration && 'periodicSync' in ServiceWorkerRegistration.prototype) ? ' et deux fois par jour en arrière-plan.' : '.'); btn = '<button class="btn sm" data-act="testNotif">Envoyer un rappel test</button>'; }
+    else if (Notification.permission === 'granted' && (pushed || !pushOk())) {
+      state = 'Actifs : ' + paliers + '. ' + (pushed ? 'Envoyés vers 10 h, même app fermée.' : 'Vérifiés à chaque ouverture de l’app.');
+      btn = '<span class="actions"><button class="btn sm" data-act="testNotif">Rappel test</button>' + (pushed ? '<button class="btn sm ghost" data-act="stopPush">Couper</button>' : '') + '</span>'; }
     else if (Notification.permission === 'denied') state = 'Bloqués dans les réglages du navigateur pour ce site.';
-    else { state = '30 jours avant, 7 jours avant et le jour J de chaque vaccin et soin, puis une relance 7 jours après si rien n’est noté.'; btn = '<button class="btn primary sm" data-act="notifs">Activer les rappels</button>'; }
+    else { state = paliers.charAt(0).toUpperCase() + paliers.slice(1) + (pushOk() ? ', vers 10 h, même app fermée.' : '.'); btn = '<button class="btn primary sm" data-act="notifs">Activer les rappels</button>'; }
     return `<div class="card notif"><div class="sechead"><h3>Rappels sur ce téléphone</h3>${btn}</div><div class="hint" style="margin-top:6px">${state}</div></div>`;
   }
 
@@ -2165,6 +2199,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       case 'locate': return liveLocate();
       case 'wider': LV.radius = 10000; return liveFetch();
       case 'notifs': return enableNotifs();
+      case 'stopPush': return stopPush();
       case 'testNotif': return notify('Thalie : rappel typhus dans 7 jours', 'Ceci est un rappel test de Carnet Patte.', 'test-' + Date.now()).then(() => toast('Rappel test envoyé'), () => toast('Envoi impossible'));
       case 'delPetYes': $('#dlg').close?.(); deletePet(p.id); toast('Fiche supprimée'); return;
       case 'delPet':
@@ -2210,7 +2245,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   window.addEventListener('online', () => { setSync(queue.length ? 'pending' : 'ok'); flush(); });
   window.addEventListener('offline', () => setSync('off'));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); checkReminders(); } });
-  if (!inClaude() && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(() => checkReminders()).catch(() => {});
+  if (!inClaude() && 'serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').then(() => checkReminders()).catch(() => {});
   else setTimeout(() => checkReminders(), 0);
   (async () => {
     const use = n => (window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
