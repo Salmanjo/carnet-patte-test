@@ -2173,7 +2173,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
           <dt>Horaires</dt><dd>${esc(v.hours || '—')}</dd>
           <dt>N° client</dt><dd class="mono">${esc(v.clientNo || '—')}</dd>
         </dl></div>
-      <div class="hint">Pas de prise de rendez-vous automatique : en France, elle passe par le logiciel du cabinet ou par une plateforme comme Vetolib, et seuls les cabinets inscrits y apparaissent. « Demander un RDV » prépare le message avec les infos de ${esc(p.name)} ; « Prendre RDV » ouvre le site du cabinet si tu as renseigné le lien.</div>
+      <div class="hint">L’app prépare ta demande, c’est le cabinet qui confirme le rendez-vous.</div>
       ${others.length ? `<div class="hint">Même cabinet pour un autre animal ? <button class="btn ghost sm" data-copyvet="${esc(others[0].id)}">Reprendre les infos de ${esc(others[0].name)}</button></div>` : ''}
     </section>`;
   }
