@@ -431,6 +431,12 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
 .ocrthumb{display:block;max-width:100%;max-height:220px;margin:0 auto 10px;border-radius:10px;border:1px solid var(--line)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .ocrflag{outline:2px solid var(--warn,#B7791F);outline-offset:1px}
+.sugg{display:grid;gap:2px;margin-top:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);max-height:240px;overflow:auto;overscroll-behavior:contain}
+.sugg button{text-align:left;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.sugg button:hover,.sugg button:focus-visible{background:var(--sunk)}
+.notifon{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 2px;color:var(--ink-2);font-size:13px}
+.notifon .dot{width:8px;height:8px;border-radius:50%;background:var(--ok,#2E7D4F);display:inline-block}
+.linkbtn{border:0;background:none;padding:0;margin-left:2px;color:var(--ink);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
 
 <div class="wrap">
@@ -1835,6 +1841,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     if (!sub) { const { cle } = await fetch(RAPPELS_URL).then(r => r.json()); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(cle) }); }
     lsSet(SUB_KEY, { sig: '', at: 0 }); syncServer(true);
   }
+  const pushErr = e => /sw/.test(e && e.message) ? 'le service de l’app n’a pas démarré' : /Failed to fetch|NetworkError|Load failed|json/i.test(String(e && (e.message || e))) ? 'le serveur des rappels ne répond pas' : /denied|permission|NotAllowed/i.test(String(e && (e.name + e.message))) ? 'autorisation refusée' : 'erreur ' + String(e && (e.name || e.message) || '').slice(0, 40);
+  // au démarrage : autorisation donnée mais abonnement serveur absent → on le refait sans bruit, une fois
+  setTimeout(async () => { if (notifOk() && Notification.permission === 'granted' && pushOk() && !lsGet(SUB_KEY)) { try { await subscribePush(); lsSet(LS + '-pusherr', null); render(); } catch (e) { lsSet(LS + '-pusherr', pushErr(e)); render(); } } }, 2500);
   async function stopPush() {
     try { const reg = await swReg(), sub = reg && await reg.pushManager.getSubscription();
       if (sub) { await post({ action: 'desabonner', endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
@@ -1844,7 +1853,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     if (!notifOk()) return toast(inClaude() ? 'Les notifications ne sont pas possibles dans une page Claude.' : 'Ce navigateur ne gère pas les notifications.');
     const r = await Notification.requestPermission();
     if (r !== 'granted') { render(); return toast('Notifications refusées. Tu peux changer ça dans les réglages du navigateur.'); }
-    if (pushOk()) { try { await subscribePush(); } catch (e) { toast('Abonnement aux rappels impossible pour le moment. Réessaie plus tard.'); } }
+    if (pushOk()) { try { await subscribePush(); lsSet(LS + '-pusherr', null); } catch (e) { lsSet(LS + '-pusherr', pushErr(e)); toast('Rappels app fermée pas encore branchés : ' + pushErr(e)); } }
     else { try { const reg = await swReg(); if (reg && reg.periodicSync) await reg.periodicSync.register('rappels', { minInterval: 12 * 3600e3 }); } catch (e) {} }
     const k = await checkReminders(); render();
     toast(k ? k + ' rappel' + (k > 1 ? 's' : '') + ' en cours' : 'Rappels activés');
@@ -1852,15 +1861,15 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   function notifCard() {
     const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     const pushed = !!lsGet(SUB_KEY), paliers = '30 jours avant, 7 jours avant, le jour J, puis une relance 7 jours après si rien n’est noté';
-    let state, btn = '';
-    if (inClaude()) state = 'Pas possible dans une page Claude. Dans l’app installée, Carnet Patte te prévient ' + paliers + '.';
-    else if (!('Notification' in window)) state = ios && !standalone ? 'Sur iPhone, ajoute d’abord Carnet Patte à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »), puis ouvre-le depuis l’icône.' : 'Ce navigateur ne gère pas les notifications.';
-    else if (Notification.permission === 'granted' && (pushed || !pushOk())) {
-      state = 'Actifs : ' + paliers + '. ' + (pushed ? 'Envoyés vers 10 h, même app fermée.' : 'Vérifiés à chaque ouverture de l’app.');
-      btn = '<span class="actions"><button class="btn sm" data-act="rappelsPanel">Régler</button><button class="btn sm" data-act="testNotif">Rappel test</button>' + (pushed ? '<button class="btn sm ghost" data-act="stopPush">Couper</button>' : '') + '</span>'; }
-    else if (Notification.permission === 'denied') state = 'Bloqués dans les réglages du navigateur pour ce site.';
-    else { state = paliers.charAt(0).toUpperCase() + paliers.slice(1) + (pushOk() ? ', vers 10 h, même app fermée.' : '.'); btn = '<button class="btn primary sm" data-act="notifs">Activer les rappels</button>'; }
-    return `<div class="card notif"><div class="sechead"><h3>Rappels sur ce téléphone</h3>${btn}</div><div class="hint" style="margin-top:6px">${state}</div></div>`;
+    const card = (btn, state) => `<div class="card notif"><div class="sechead"><h3>Rappels sur ce téléphone</h3>${btn}</div><div class="hint" style="margin-top:6px">${state}</div></div>`;
+    if (inClaude()) return card('', 'Pas possible dans une page Claude. Dans l’app installée, Carnet Patte te prévient ' + paliers + '.');
+    if (!('Notification' in window)) return card('', ios && !standalone ? 'Sur iPhone, ajoute d’abord Carnet Patte à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »), puis ouvre-le depuis l’icône.' : 'Ce navigateur ne gère pas les notifications.');
+    if (Notification.permission === 'granted' && (pushed || !pushOk()))   // tout est en place : une ligne discrète suffit
+      return `<div class="notifon"><span class="dot ok" aria-hidden="true"></span>Rappels actifs sur ce téléphone${pushed ? ', même app fermée' : ''}<button class="linkbtn" data-act="rappelsPanel">Régler</button></div>`;
+    if (Notification.permission === 'granted') { const err = lsGet(LS + '-pusherr');
+      return card('<button class="btn primary sm" data-act="notifs">Réessayer</button>', 'Les notifications sont autorisées, mais l’envoi quand l’app est fermée n’est pas encore branché' + (err ? ' (' + esc(err) + ')' : '') + '. Pour l’instant, les rappels n’arrivent qu’en ouvrant l’app.'); }
+    if (Notification.permission === 'denied') return card('', 'Bloqués dans les réglages du navigateur pour ce site. Autorise les notifications pour Carnet Patte, puis reviens ici.');
+    return card('<button class="btn primary sm" data-act="notifs">Activer les rappels</button>', paliers.charAt(0).toUpperCase() + paliers.slice(1) + (pushOk() ? ', vers 10 h, même app fermée.' : '.'));
   }
 
   // ---------- types de rappels, réglables séparément ----------
@@ -1874,7 +1883,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     openPanel('Régler les rappels',
       `<div class="hint">Choisis ce qui t’envoie une notification. Les échéances restent toujours visibles dans l’app.</div>
        <div class="rtypes">${RTYPES.map(([k, n]) => `<button type="button" class="rtype" data-rtype="${k}" aria-pressed="${!!on[k]}"><span class="box"></span>${n}</button>`).join('')}</div>
-       <div class="hint">Quand : 30 jours avant, 7 jours avant, le jour J, puis une seule relance 7 jours après si rien n’est noté.${lsGet(SUB_KEY) ? ' Envoi vers 10 h.' : ''}</div>`);
+       <div class="hint">Quand : 30 jours avant, 7 jours avant, le jour J, puis une seule relance 7 jours après si rien n’est noté.${lsGet(SUB_KEY) ? ' Envoi vers 10 h.' : ''}</div>`,
+      '<button type="button" class="btn" data-act="testNotif">Rappel test</button>' + (lsGet(SUB_KEY) ? '<button type="button" class="btn ghost" data-act="stopPush">Couper sur ce téléphone</button>' : ''));
   }
 
   // ---------- avis des testeurs ----------
@@ -2213,6 +2223,36 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   }
 
   document.addEventListener('click', e => { const b = e.target.closest('[data-ocrdate]'); if (!b || !ocrState) return; ocrState.fields.date = { v: b.dataset.ocrdate, ok: true }; ocrState.dates = []; ocrState.notes = ocrState.notes.filter(n => !/Plusieurs dates/.test(n)); ocrPanel(); });
+
+  // ---------- listes de suggestions maison (remplacent les listes du navigateur) ----------
+  // Les listes natives (datalist) s'ouvrent toutes seules au focus et restent figées par-dessus la page quand on fait défiler.
+  // Ici : la liste s'affiche sous le champ, dans la page, seulement quand on tape ; elle se ferme au choix, avec Échap ou en quittant le champ.
+  (() => {
+    const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const convert = root => root.querySelectorAll && root.querySelectorAll('input[list]').forEach(i => { i.dataset.list = i.getAttribute('list'); i.removeAttribute('list'); i.setAttribute('autocomplete', 'off'); });
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && (n.matches?.('input[list]') ? convert(n.parentNode) : convert(n))))).observe(document.documentElement, { childList: true, subtree: true });
+    convert(document);
+    const close = () => document.querySelectorAll('.sugg').forEach(b => b.remove());
+    const show = (inp, all) => {
+      const dl = document.getElementById(inp.dataset.list); close(); if (!dl) return;
+      const q = all ? '' : nrm(inp.value.trim()); if (!q && !all) return;
+      const words = q.split(/\s+/);
+      const opts = [...dl.options].map(o => o.value).filter(v => v && (!q || (nrm(v) !== q && words.every(w => nrm(v).includes(w)))));
+      opts.sort((a, b) => nrm(a).indexOf(words[0]) - nrm(b).indexOf(words[0]));
+      if (!opts.length) return;
+      const box = document.createElement('div'); box.className = 'sugg'; box.setAttribute('role', 'listbox');
+      box.innerHTML = opts.slice(0, all ? 40 : 8).map(v => `<button type="button" role="option" tabindex="-1">${esc(v)}</button>`).join('');
+      box.addEventListener('pointerdown', e => e.preventDefault());
+      box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; inp.value = b.textContent; close(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); });
+      inp.after(box);
+    };
+    document.addEventListener('input', e => { const i = e.target; if (i.matches?.('input[data-list]')) { if (e.isTrusted) show(i); else close(); } });
+    // un appui sur le champ (pas le simple focus automatique) montre toute la liste
+    document.addEventListener('click', e => { const i = e.target; if (i.matches?.('input[data-list]') && !i.value.trim()) show(i, true); });
+    document.addEventListener('focusout', e => { if (e.target.matches?.('input[data-list]')) setTimeout(close, 120); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.sugg')) { close(); e.stopPropagation(); e.preventDefault(); }
+      if (e.key === 'ArrowDown' && e.target.matches?.('input[data-list]')) { const b = e.target.nextElementSibling?.classList.contains('sugg') && e.target.nextElementSibling.querySelector('button'); if (b) { e.preventDefault(); e.target.value = b.textContent; close(); e.target.dispatchEvent(new Event('change', { bubbles: true })); } } }, true);
+  })();
 
   const PALS = [['g', 'Nuit et citron', '1-295', ['#1E0E3F', '#FFF200', '#FDBF68']], ['h', 'Blanc et paon', '2-41', ['#FFFFFF', '#00727A', '#96D1AA']], ['i', 'Rose coquillage', '1-276', ['#FDE3D3', '#F37F94', '#AFD472']], ['j', 'Console rétro', '2-120', ['#DADFE0', '#007190', '#FFF200']], ['k', 'Terre cuite', '2-198', ['#FFFFFF', '#762C19', '#F37420']], ['l', 'Violet et menthe', '1-156', ['#EAF6EE', '#4F4086', '#D6B43E']], ['a', 'Crème et cannelle', '1-203', ['#FFF3C4', '#EEA78C', '#555832']], ['b', 'Cannelle et armoise', '2-125', ['#FBEEE3', '#EEB480', '#3E5F5C']], ['c', 'Soufre et bleu canard', '1-151', ['#F7F0CF', '#F99D1B', '#064F6E']], ['d', 'Corail et indigo', '2-214', ['#FDF3D3', '#F58E84', '#051230']], ['e', 'Lavande et bleu de Lyon', '2-19', ['#F3E6C9', '#B5B1D8', '#1C4286']], ['f', 'Pamplemousse et glacier', '2-186', ['#E6F0F2', '#F48067', '#111314']]];
   const curPal = () => lsGet(LS + '-pal') || 'a';
