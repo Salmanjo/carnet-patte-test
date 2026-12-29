@@ -428,6 +428,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
 .vsugg .vs{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
 .vsugg .vs span{font-size:13px;color:var(--ink-2)}
 .vsugg .vs:hover,.vsugg .vs:focus-visible{border-color:var(--accent)}
+.ocrthumb{display:block;max-width:100%;max-height:220px;margin:0 auto 10px;border-radius:10px;border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ocrflag{outline:2px solid var(--warn,#B7791F);outline-offset:1px}
 </style>
 
 <div class="wrap">
@@ -2110,6 +2113,107 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     if (e.city.value) { VS.city = null; pickCity(); }
   }
 
+  // ---------- lire une vignette de vaccin en photo (sur le téléphone, avec Tesseract) ----------
+  // La photo ne quitte pas l'appareil. Seuls le moteur de lecture et le dictionnaire français sont téléchargés (cdn.jsdelivr.net).
+  // Règle : on ne devine jamais. Un champ peu sûr est laissé vide ou marqué « à vérifier », et tout passe par le formulaire avant d'être enregistré.
+  const OCR_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  // seulement des noms de produits imprimés sur les vignettes : les carnets impriment aussi « Rage », « Leucose », « FeLV »… comme cases à cocher
+  const VAX_BRANDS = [
+    [/leuco\s*-?\s*feligen|leucogen|purevax\s*(rcp\s*ch\s*)?felv/i, 'Chat', 'Leucose féline (FeLV)'],
+    [/purevax\s*rcp|tricat|feli\s*-?\s*gen|felig[^\s]{0,3}\s*c\s*r\s*p|fevaxyn|versifel/i, 'Chat', 'Typhus + Coryza (TC)'],
+    [/nobivac\s*ducat/i, 'Chat', 'Coryza (herpèsvirus + calicivirus)'],
+    [/rabisin|nobivac\s*rabies|versiguard/i, '*', 'Rage'],
+    [/(eurican|versican|canigen|nobivac)\s*[\w ]{0,8}(dhppi|chppi|dappi)\s*[\/+-]?\s*l\s*4?\b|versican\s*plus\s*dhppi\s*\/?\s*l4/i, 'Chien', 'CHPPiL (Carré, hépatite, parvo, parainfluenza, lepto)'],
+    [/(eurican|versican|canigen|nobivac)\s*[\w ]{0,8}(dhppi?|chppi?|dappi?)\b/i, 'Chien', 'CHP (Carré, hépatite, parvovirose)'],
+    [/nobivac\s*l4|versican\s*plus\s*l4|eurican\s*l4?\b|canigen\s*l4?\b/i, 'Chien', 'Leptospirose'],
+    [/nobivac\s*kc|pneumodog/i, 'Chien', 'Toux du chenil (Bordetella + parainfluenza)'],
+    [/pirodog/i, 'Chien', 'Piroplasmose'],
+    [/canileish|letifend/i, 'Chien', 'Leishmaniose'],
+    [/nobivac\s*myxo|myxo\s*-?\s*rhd/i, 'Lapin', 'Myxomatose + VHD'],
+    [/eravac|filavac/i, 'Lapin', 'VHD (maladie hémorragique)'],
+    [/dervaximyxo/i, 'Lapin', 'Myxomatose']
+  ];
+  const PRODUCTS = /\b(purevax|nobivac|eurican|versican|canigen|rabisin|leucofeligen|leucogen|feligen|felig(?=\S{0,3}\s*c\s*r\s*p)|fevaxyn|versifel|tricat|ducat|pirodog|canileish|letifend|pneumodog|versiguard|filavac|eravac|dervaximyxo)\S*(?:\s+(?:[A-Z]{2,5}\d?|L4|Plus|Rabies|Myxo-RHD)\b)?/i;
+  let ocrState = null;
+  const loadOcr = () => window.Tesseract ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement('script'); s.src = OCR_JS; s.onload = ok; s.onerror = () => ko(new Error('ocr')); document.head.appendChild(s); });
+  function prepImage(file) {
+    return new Promise((ok, ko) => { const img = new Image(); img.onload = () => {
+      const k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.35)'; x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); ok(c);
+    }; img.onerror = ko; img.src = URL.createObjectURL(file); });
+  }
+  function parseVignette(data, species) {
+    const lines = (data.lines || []).map(l => ({ t: l.text.trim(), c: l.confidence })).filter(l => l.t);
+    const all = lines.map(l => l.t).join('\n');
+    const out = { fields: {}, notes: [], dates: [] };
+    // vaccin
+    const hits = VAX_BRANDS.filter(([re, sp]) => (sp === '*' || sp === species) && re.test(all)).map(x => x[2]);
+    const uniq = [...new Set(hits)].filter(n => vaxList(species).some(v => v.n === n));
+    if (uniq.length === 1) { const ln = lines.find(l => VAX_BRANDS.find(b => b[2] === uniq[0])[0].test(l.t)); out.fields.name = { v: uniq[0], ok: !ln || ln.c >= 80 }; }
+    else if (uniq.length > 1) { out.fields.name = { v: '', ok: false }; out.notes.push('Plusieurs vaccins possibles : ' + uniq.join(', ') + '. Choisis le bon, et ajoute l’autre ensuite.'); }
+    const pm = all.match(PRODUCTS); if (pm) { const ln = lines.find(l => l.t.includes(pm[0].split('\n')[0])); out.fields.product = { v: pm[0].split('\n')[0].trim().replace(/\s+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), ok: !ln || ln.c >= 80 }; }
+    // lot
+    const lm = all.match(/\b(?:lot|batch|l\/n|n°\s*de\s*lot)\s*[:.°]?\s*([A-Z0-9][A-Z0-9-]{3,13})\b/i);
+    if (lm) { const ln = lines.find(l => l.t.includes(lm[1])); out.fields.lot = { v: lm[1].toUpperCase(), ok: !ln || ln.c >= 85 }; }
+    else { const em = all.match(/\b([A-Z0-9]{3,10})\s+(?:exp\.?\s*)?(0[1-9]|1[0-2])\s*\/\s*20\d\d\b/i); if (em && /\d/.test(em[1]) && /[a-z]/i.test(em[1])) out.fields.lot = { v: em[1].toUpperCase(), ok: false }; }
+    // dates : on écarte les péremptions, l'avenir et l'improbable
+    const t = iso(today());
+    for (const l of lines) {
+      if (/\b(exp|per|pér|peremp|péremp|use|val)/i.test(l.t)) continue;
+      for (const m of l.t.matchAll(/\b(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{2}|\d{4})\b/g)) {
+        let [, d, mo, y] = m; if (y.length === 2) y = '20' + y; const s = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dt = parse(s); if (!dt || iso(dt) !== s || s > t || s < '2000-01-01') continue;
+        out.dates.push({ v: s, c: l.c });
+      }
+    }
+    const ds = [...new Map(out.dates.map(x => [x.v, x])).values()];
+    out.dates = ds;
+    if (ds.length === 1) out.fields.date = { v: ds[0].v, ok: ds[0].c >= 85 };
+    else if (ds.length > 1) out.notes.push('Plusieurs dates lues : touche la bonne.');
+    return { ...out, text: all };
+  }
+  function pickVignette() {
+    const p = pet(); if (!p) return;
+    if (inClaude()) return toast('Lecture de photo indisponible dans cette page Claude : ouvre l’app installée.');
+    const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' }); inp.setAttribute('capture', 'environment');
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      openPanel('Lecture de la vignette', '<div class="hint" id="ocrMsg">Préparation… La première fois, l’app télécharge le moteur de lecture (environ 5 Mo).</div>', '');
+      try {
+        const [c] = await Promise.all([prepImage(f), loadOcr()]);
+        const w = await Tesseract.createWorker('fra', 1, { logger: m => { const el = document.getElementById('ocrMsg'); if (el && m.status === 'recognizing text') el.textContent = 'Lecture… ' + Math.round(m.progress * 100) + ' %'; } });
+        const r = await w.recognize(c); await w.terminate();
+        ocrState = { ...parseVignette(r.data, p.species), thumb: c.toDataURL('image/jpeg', 0.6) };
+        ocrPanel();
+      } catch (e) { openPanel('Lecture impossible', '<div class="hint">' + (navigator.onLine ? 'Le moteur de lecture n’a pas pu se charger. Réessaie, ou ajoute le vaccin à la main.' : 'Il faut du réseau la première fois pour télécharger le moteur de lecture.') + '</div>', '<button type="button" class="btn primary" data-act="addVax">Ajouter à la main</button>'); }
+    };
+    inp.click();
+  }
+  function ocrPanel() {
+    const o = ocrState, L = { name: 'Vaccin', date: 'Date d’injection', lot: 'N° de lot', product: 'Nom commercial' };
+    const row = k => { const f = o.fields[k]; const st = !f || !f.v ? '<span class="pill none">non lu</span>' : f.ok ? '<span class="pill ok">lu</span>' : '<span class="pill warn">à vérifier</span>';
+      return `<div class="row"><div class="main"><div class="s">${L[k]}</div><div class="t">${f && f.v ? esc(k === 'date' ? fmt(f.v) : f.v) : '—'}</div></div>${st}</div>`; };
+    openPanel('Ce que l’app a lu', `<img class="ocrthumb" src="${o.thumb}" alt="Photo de la vignette">
+      <div class="list">${['name', 'date', 'lot', 'product'].map(row).join('')}</div>
+      ${o.dates.length > 1 ? `<div class="chips">${o.dates.map(d => `<button type="button" class="btn sm" data-ocrdate="${d.v}">${fmt(d.v)}</button>`).join('')}</div>` : ''}
+      ${o.notes.map(n => `<div class="hint">${esc(n)}</div>`).join('')}
+      <div class="hint">Rien n’est enregistré tant que tu n’as pas validé le formulaire. L’écriture à la main du vétérinaire est souvent mal lue : vérifie surtout la date.</div>
+      <details><summary class="hint">Texte brut lu sur la photo</summary><pre class="qrtxt">${esc(o.text || '(rien)')}</pre></details>`,
+      '<button type="button" class="btn primary" data-act="ocrUse">Vérifier et compléter</button>');
+  }
+  function ocrUse() {
+    const o = ocrState, p = pet(); if (!o || !p) return;
+    const preset = {}; for (const [k, f] of Object.entries(o.fields)) if (f && f.v) preset[k] = f.v;
+    $('#dlg').close?.(); editVax(p, null, preset);
+    const flag = Object.entries(o.fields).filter(([, f]) => f && f.v && !f.ok).map(([k]) => k);
+    const hd = document.createElement('div'); hd.className = 'card warnc'; hd.style.gridColumn = '1/-1';
+    hd.textContent = 'Prérempli depuis la photo. Vérifie chaque champ' + (flag.length ? ', surtout : ' + flag.map(k => ({ name: 'le vaccin', date: 'la date', lot: 'le lot', product: 'le nom commercial' })[k]).join(', ') : '') + '. Les champs vides n’ont pas pu être lus.';
+    dform.querySelector('.db')?.prepend(hd);
+    for (const k of flag) dform.elements[k]?.classList.add('ocrflag');
+  }
+
+  document.addEventListener('click', e => { const b = e.target.closest('[data-ocrdate]'); if (!b || !ocrState) return; ocrState.fields.date = { v: b.dataset.ocrdate, ok: true }; ocrState.dates = []; ocrState.notes = ocrState.notes.filter(n => !/Plusieurs dates/.test(n)); ocrPanel(); });
+
   const PALS = [['g', 'Nuit et citron', '1-295', ['#1E0E3F', '#FFF200', '#FDBF68']], ['h', 'Blanc et paon', '2-41', ['#FFFFFF', '#00727A', '#96D1AA']], ['i', 'Rose coquillage', '1-276', ['#FDE3D3', '#F37F94', '#AFD472']], ['j', 'Console rétro', '2-120', ['#DADFE0', '#007190', '#FFF200']], ['k', 'Terre cuite', '2-198', ['#FFFFFF', '#762C19', '#F37420']], ['l', 'Violet et menthe', '1-156', ['#EAF6EE', '#4F4086', '#D6B43E']], ['a', 'Crème et cannelle', '1-203', ['#FFF3C4', '#EEA78C', '#555832']], ['b', 'Cannelle et armoise', '2-125', ['#FBEEE3', '#EEB480', '#3E5F5C']], ['c', 'Soufre et bleu canard', '1-151', ['#F7F0CF', '#F99D1B', '#064F6E']], ['d', 'Corail et indigo', '2-214', ['#FDF3D3', '#F58E84', '#051230']], ['e', 'Lavande et bleu de Lyon', '2-19', ['#F3E6C9', '#B5B1D8', '#1C4286']], ['f', 'Pamplemousse et glacier', '2-186', ['#E6F0F2', '#F48067', '#111314']]];
   const curPal = () => lsGet(LS + '-pal') || 'a';
   const applyPal = () => { document.documentElement.dataset.pal = curPal(); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim() || '#FFF3C4'; };
@@ -2232,7 +2336,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     const hist = list.filter(v => !cur.includes(v)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const late = cur.filter(v => days(v.next) !== null && days(v.next) <= 0).length, soon = cur.filter(v => { const n = days(v.next); return n > 0 && n <= 30; }).length;
     return `<section class="panel">
-      <div class="sechead"><h3>Vaccins & rappels</h3><button class="btn primary sm" data-act="addVax">+ Ajouter un vaccin</button></div>
+      <div class="sechead"><h3>Vaccins & rappels</h3><div class="actions" style="margin:0"><button class="btn sm" data-act="ocrVax">Lire une vignette (photo)</button><button class="btn primary sm" data-act="addVax">+ Ajouter un vaccin</button></div></div>
       ${vaxCheck(p)}
       ${(() => { const fixes = cur.map(v => [v, vaxFix(p, v)]).filter(x => x[1]);
         return fixes.length ? `<div class="card" style="border-color:var(--warn)"><div class="sechead"><div><span class="label">Calendrier vaccinal</span><div style="font-weight:600;margin-top:2px">${fixes.length} rappel${fixes.length > 1 ? 's ne correspondent' : ' ne correspond'} pas aux recommandations</div><div class="hint" style="margin-top:4px">${esc(fixes.map(f => f[0].name.split(' (')[0] + ' → ' + fmt(f[1])).join(' · '))}</div></div><button class="btn primary sm" data-act="fixVax">Mettre à jour</button></div></div>` : ''; })()}
@@ -2524,6 +2628,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       case 'sendFb': return sendFeedback();
       case 'printGarde': return printGarde();
       case 'importJson': return pickJson();
+      case 'ocrVax': return pickVignette();
+      case 'ocrUse': return ocrUse();
       case 'doImport': return doImport();
       case 'savePdf': if (pendingPdf) saveFile(pendingPdf.name, pendingPdf.blob); return;
       case 'testNotif': return notify('Thalie : rappel typhus dans 7 jours', 'Ceci est un rappel test de Carnet Patte.', 'test-' + Date.now()).then(() => toast('Rappel test envoyé'), () => toast('Envoi impossible'));
