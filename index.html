@@ -422,6 +422,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
 }
 .pdfprev{display:flex;flex-direction:column;gap:12px;background:var(--sunk);border-radius:8px;padding:10px;max-height:62dvh;overflow:auto}
 .pdfprev canvas{display:block;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.avprev{display:flex;align-items:center;gap:12px;grid-column:1/-1;padding:10px 12px;border-radius:12px;background:var(--sunk);color:var(--ink-2);font-size:13px}
+.avprev svg{flex:none;image-rendering:pixelated}
 </style>
 
 <div class="wrap">
@@ -913,9 +915,13 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     { key: 'species', label: 'Espèce', type: 'select', options: SPECIES },
     { key: 'speciesOther', label: 'Nom de l\u2019espèce', list: SPECIES_SUGG, ph: 'ex. chèvre naine, poule, gerbille', help: 'Affiché à la place de « Autre »' },
     { key: 'breed', label: 'Race', list: breedsFor(sp), ph: 'Tape les premières lettres', help: 'Choisis dans la liste ou saisis librement' },
+    { key: 'color', label: 'Couleur du poil', list: colorsFor(sp), ph: 'Noir, roux, tigré…', help: 'Donne sa couleur à son avatar' },
+    { sep: 'Son avatar en pixels' },
+    { key: 'shape', label: 'Forme de la tête', type: 'select', options: ['Automatique', ...Object.keys(shapesFor(sp) || {})], help: 'Déduite de la race' },
+    { key: 'coat', label: 'Couleurs de l’avatar', type: 'select', options: ['Automatique', ...Object.keys(coatsFor(sp))], help: 'Automatique : suit la couleur du poil' },
+    { sep: 'Identité' },
     { key: 'sex', label: 'Sexe', type: 'select', options: ['—', 'Femelle', 'Mâle'] },
     { key: 'birth', label: 'Date de naissance', type: 'date' },
-    { key: 'color', label: 'Robe / couleur', list: colorsFor(sp), ph: 'Choisis ou saisis' },
     { key: 'chip', label: 'N° de puce (I-CAD)', ph: '250 26 9 xxxxxxxxx', help: '15 chiffres, commence par 250 en France' },
     { key: 'tattoo', label: 'Tatouage' },
     { key: 'passport', label: 'N° passeport européen' },
@@ -926,12 +932,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     { key: 'allergies', label: 'Allergies / intolérances', full: true },
     { key: 'treatments', label: 'Traitements en cours', full: true },
     { key: 'notes', label: 'Notes', type: 'textarea', full: true },
-    { sep: 'Son avatar en pixels' },
-    { key: 'shape', label: 'Forme de la tête', type: 'select', options: ['Automatique', ...Object.keys(shapesFor(sp) || {})], help: 'Déduite de la race' },
-    { key: 'coat', label: 'Couleurs', type: 'select', options: ['Automatique', ...Object.keys(coatsFor(sp))], help: 'Déduites de la robe' }
   ];
   // création : juste de quoi reconnaître l'animal et calculer ses rappels ; le reste viendra ensuite
-  const QUICK = ['name', 'species', 'speciesOther', 'breed', 'birth'];
+  const QUICK = ['name', 'species', 'speciesOther', 'breed', 'color', 'shape', 'coat', 'birth'];
   // races et coloris suivent l'espèce choisie dans le formulaire
   function wireBreedList() {
     const sp = dform.elements.species, dl = document.getElementById('f_breed_l'), co = dform.elements.coat;
@@ -943,6 +946,15 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     };
     toggleOther();
     sp.addEventListener('change', toggleOther);
+    const anchor = (dform.elements.coat || dform.elements.color)?.closest('.f');
+    if (anchor) {
+      const pv = document.createElement('div'); pv.className = 'avprev'; anchor.after(pv);
+      const draw = () => { const e = dform.elements, v = k => e[k] ? e[k].value : '';
+        const q = { species: v('species'), breed: v('breed'), color: v('color'), shape: v('shape') === 'Automatique' ? '' : v('shape'), coat: v('coat') === 'Automatique' ? '' : v('coat') };
+        pv.innerHTML = pixelSvg(spriteOf(q), 72, coatOf(q)) + '<span>Aperçu de l’avatar</span>'; };
+      ['species', 'breed', 'color', 'shape', 'coat'].forEach(k => { const el = dform.elements[k]; if (el) { el.addEventListener('input', () => setTimeout(draw)); el.addEventListener('change', () => setTimeout(draw)); } });
+      draw();
+    }
     sp.addEventListener('change', () => {
       if (dl) dl.innerHTML = breedsFor(sp.value).map(o => `<option value="${esc(o)}">`).join('');
       const b = dform.elements.breed;
@@ -959,8 +971,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   const steri = v => v === true || v === 'Oui' ? 'Oui' : v === 'Non' ? 'Non' : '';
   const cleanCoat = v => ({ ...v, coat: v.coat === 'Automatique' ? '' : v.coat, shape: v.shape === 'Automatique' ? '' : v.shape, ...('sterilized' in v ? { sterilized: steri(v.sterilized) } : {}) });
   function newPet() {
-    openForm({ title: 'Nouvel animal', fields: petFields('Chien').filter(f => QUICK.includes(f.key)), values: { species: 'Chien' }, onSave: v => {
-      const p = { id: uid(), createdAt: Date.now(), sex: '—', ...v, vaccines: [], soins: [], vet: {} };
+    openForm({ title: 'Nouvel animal', fields: petFields('Chien').filter(f => QUICK.includes(f.key) || f.sep === 'Son avatar en pixels'), values: { species: 'Chien', coat: 'Automatique', shape: 'Automatique' }, onSave: v => {
+      const p = { id: uid(), createdAt: Date.now(), sex: '—', ...cleanCoat(v), vaccines: [], soins: [], vet: {} };
       const hasVax = vaxList(p.species).length > 0;
       S.cur = p.id; S.tab = hasVax ? 'vaccins' : 'fiche'; saveUi(); savePet(p);
       toast(hasVax ? 'Fiche créée. Recopie ses vaccins depuis le passeport.' : 'Fiche créée');
