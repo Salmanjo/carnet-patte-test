@@ -2009,7 +2009,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   const normTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const DAYS_FR = { Mo: 'Lun', Tu: 'Mar', We: 'Mer', Th: 'Jeu', Fr: 'Ven', Sa: 'Sam', Su: 'Dim', PH: 'Fériés' };
   const ohFr = s => String(s || '').split(/\s*;\s*/).map(x => x.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, d => DAYS_FR[d]).replace(/-(?=[A-Z])/g, '–').replace(/(\d\d):(\d\d)/g, (m, h, mi) => +h + 'h' + (mi === '00' ? '' : mi)).replace(/\boff\b/g, 'fermé').replace(/,/g, ', ')).join('\n');
-  const capWords = s => String(s || '').toLowerCase().replace(/(^|[\s'’-])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
+  const capWords = s => String(s || '').toLowerCase().replace(/(^|[\s'’-])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase())
+    .replace(/(?!^)\b(De|Du|Des|La|Le|Les|En|Sur|Sous|Aux|Au|Et|L|D)\b(?=[\s'’-])/g, w => w.toLowerCase());
   async function vetCity(q) {
     const r = await fetch('https://geo.api.gouv.fr/communes?nom=' + encodeURIComponent(q) + '&fields=nom,code,codesPostaux,centre&boost=population&limit=5');
     if (!r.ok) throw new Error('geo');
@@ -2031,16 +2032,24 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     try {
       const r = await fetch('https://recherche-entreprises.api.gouv.fr/search?activite_principale=75.00Z&code_commune=' + c.code + '&etat_administratif=A&per_page=25');
       if (!r.ok) return [];
-      const out = [];
+      const byAddr = new Map();
       for (const e of (await r.json()).results || []) {
+        const person = e.nature_juridique === '1000';
         for (const m of [e.siege, ...(e.matching_etablissements || [])].filter(Boolean)) {
-          if (m.commune && m.commune !== c.code) continue;
-          if (m.etat_administratif && m.etat_administratif !== 'A') continue;
-          const name = (m.liste_enseignes || [])[0] || e.nom_complet; if (!name) continue;
-          out.push({ name: capWords(name), address: capWords(m.adresse || '').replace(/\b(\d{5})\b/, '$1'), phone: '', website: '', email: '', hours: '', d: 5, src: 'sirene' });
+          if (m.commune !== c.code || (m.etat_administratif && m.etat_administratif !== 'A')) continue;
+          const raw = String(m.adresse || ''), st = [...raw.matchAll(/\b\d+(?:\s?(?:B|BIS|TER|[A-D]))?\s+(?:RUE|AV|AVENUE|BD|BOULEVARD|PL|PLACE|ROUTE|RTE|CHEMIN|CHE|ALLEE|ALL|IMPASSE|IMP|QUAI|COURS|SQUARE|RESIDENCE|RES|VOIE|SENTE|PASSAGE|CRS)\b/gi)].pop();
+          const addr = st ? raw.slice(st.index) : raw.replace(/^[^\d]*(?=\d)/, '');
+          const k = normTxt(addr); if (!k) continue;
+          const g = byAddr.get(k) || { address: capWords(addr), names: [], doctors: [] };
+          const ens = (m.liste_enseignes || [])[0];
+          if (ens) g.names.unshift(capWords(ens)); else if (!person && e.nom_complet) g.names.push(capWords(e.nom_complet));
+          if (person && e.nom_complet) g.doctors.push('Dr ' + capWords(e.nom_complet.replace(/\s*\(.*\)/, '')));
+          byAddr.set(k, g);
         }
       }
-      return out;
+      for (const g of byAddr.values()) g.names = g.names.filter(n => !g.doctors.some(d => normTxt(d).endsWith(normTxt(n))));
+      return [...byAddr.values()].map(g => ({ name: g.names[0] || (g.doctors.length === 1 ? 'Cabinet vétérinaire ' + g.doctors[0] : 'Cabinet vétérinaire'),
+        address: g.address, doctors: [...new Set(g.doctors)], phone: '', website: '', email: '', hours: '', d: 5, src: 'sirene' }));
     } catch (e) { return []; }
   }
   async function vetLoad(c) {
@@ -2056,9 +2065,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     if (!VS.city) { box.innerHTML = ''; return; }
     if (VS.busy) { box.innerHTML = '<div class="hint">Recherche des cabinets à ' + esc(VS.city.nom) + '…</div>'; return; }
     const words = normTxt(VS.key === 'address' ? e.address.value : e.clinic.value).split(' ').filter(w => w.length > 1);
-    const hits = VS.list.filter(x => { const t = normTxt(x.name + ' ' + x.address); return words.every(w => t.includes(w)); }).slice(0, 6);
+    const hits = VS.list.filter(x => { const t = normTxt(x.name + ' ' + x.address + ' ' + (x.doctors || []).join(' ')); return words.every(w => t.includes(w)); }).slice(0, 6);
     if (!VS.list.length) { box.innerHTML = '<div class="hint">Aucun cabinet trouvé à ' + esc(VS.city.nom) + ' : remplis à la main.</div>'; return; }
-    box.innerHTML = (hits.length ? hits.map(x => `<button type="button" class="vs" data-vs="${VS.list.indexOf(x)}"><strong>${esc(x.name)}</strong><span>${esc(x.address || VS.city.nom)}${x.phone ? ' · ' + esc(x.phone) : ''}</span></button>`).join('')
+    box.innerHTML = (hits.length ? hits.map(x => `<button type="button" class="vs" data-vs="${VS.list.indexOf(x)}"><strong>${esc(x.name)}</strong><span>${esc(x.address || VS.city.nom)}${x.phone ? ' · ' + esc(x.phone) : ''}${x.doctors && x.doctors.length ? ' · ' + esc(x.doctors.slice(0, 3).join(', ')) : ''}</span></button>`).join('')
       : '<div class="hint">Pas de cabinet qui correspond, tu peux continuer à la main.</div>') + `<div class="hint">${VS.list.length} cabinet${VS.list.length > 1 ? 's' : ''} autour de ${esc(VS.city.nom)} · données OpenStreetMap et annuaire des entreprises</div>`;
   }
   function wireVet() {
@@ -2081,6 +2090,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     box.addEventListener('click', ev => { const b = ev.target.closest('[data-vs]'); if (!b) return; const x = VS.list[+b.dataset.vs];
       e.clinic.value = x.name; e.address.value = x.address || (VS.city ? VS.city.cp + ' ' + VS.city.nom : '');
       for (const k of ['phone', 'website', 'email', 'hours']) if (x[k] && e[k]) e[k].value = x[k];
+      if (x.doctors && x.doctors.length === 1 && e.doctor && !e.doctor.value) e.doctor.value = x.doctors[0];
       box.innerHTML = '<div class="hint">Rempli avec ' + esc(x.name) + (x.phone ? '' : '. Téléphone non trouvé : ajoute-le à la main') + '. Vérifie, puis ajoute ton vétérinaire référent.</div>';
       e.doctor?.focus(); });
     if (e.city.value) { VS.city = null; pickCity(); }
@@ -2400,7 +2410,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     const dueRow = x => { const s = status(x.next); return `<div class="row"><span class="mini">${avatarHtml(x.pet, 28)}</span><div class="main"><div class="t">${esc(x.t)}</div><div class="s">${esc(x.pet.name)} · ${esc(x.kind)}</div></div><span class="when">${fmt(x.next)}</span><span class="pill ${s.cls}">${s.txt}</span></div>`; };
     return `<section class="panel">
       <div class="home">
-        <div class="heads">${pixelSvg(DOG, 84)}${pixelSvg(CAT, 84)}</div>
+        <div class="heads">${(() => { const mine = S.pets.filter(p => !p.example), list = (mine.length ? mine : S.pets).slice(0, 4), sz = list.length > 2 ? 64 : 84;
+          return list.length ? list.map(p => pixelSvg(spriteOf(p), sz, coatOf(p), isBday(p))).join('') : pixelSvg(DOG, 84) + pixelSvg(CAT, 84); })()}</div>
         <div><h2>${hello}${S.owner && S.owner.name ? ' ' + esc(S.owner.name.split(' ')[0]) : ''}</h2>
         <div class="sub">${S.pets.length ? S.pets.length + (S.pets.length > 1 ? ' animaux suivis' : ' animal suivi') + ' · ' + (late.length ? late.length + ' rappel' + (late.length > 1 ? 's' : '') + ' en retard' : month.length ? month.length + ' échéance' + (month.length > 1 ? 's' : '') + ' ce mois-ci' : toCheck ? 'vaccins à vérifier pour ' + toCheck + (toCheck > 1 ? ' animaux' : ' animal') : 'rien d’urgent') : 'Crée la fiche de ton premier compagnon'}</div></div>
       </div>
