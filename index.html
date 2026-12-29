@@ -1072,7 +1072,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   }
   function editVet(p) {
     openForm({ title: 'Vétérinaire & cabinet', values: p.vet || {}, fields: [
-      { key: 'city', label: 'Ville du cabinet', full: true, list: [], ph: 'ex. Saint-Germain-en-Laye', help: 'Les cabinets de la ville te sont proposés ensuite' },
+      { key: 'city', label: 'Ville du cabinet', full: true, ph: 'ex. Saint-Germain-en-Laye', help: 'Les cabinets de la ville te sont proposés ensuite' },
       { key: 'clinic', label: 'Nom du cabinet / clinique', full: true, ph: 'Tape le début du nom' },
       { key: 'address', label: 'Adresse', full: true },
       { key: 'phone', label: 'Téléphone', type: 'tel' },
@@ -2053,12 +2053,15 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     } catch (e) { return []; }
   }
   async function vetLoad(c) {
-    VS.busy = true; vetPaint();
+    const seq = VS.seq = (VS.seq || 0) + 1; VS.busy = true; vetPaint();
     const [a, b] = await Promise.all([vetOsm(c), vetSirene(c)]);
+    if (seq !== VS.seq) return;
     const seen = a.map(x => normTxt(x.name));
     const streetKey = a => { const m = normTxt(a).match(/^(\d+)\s+(?:b |bis |ter )?(.*?)(?:\s\d{5}.*)?$/); return m ? m[1] + ' ' + m[2].replace(/^(rue|avenue|av|boulevard|bd|place|pl|route|rte|chemin) /, '') : ''; };
     const extra = b.filter(x => {
       const k = streetKey(x.address), twin = k && a.find(o => streetKey(o.address) === k);
+      const nameOk = twin && [x.name, ...(x.aka || [])].some(n => { const a1 = normTxt(n).split(' ').filter(w => w.length > 3 && !/^(clinique|cabinet|veterinaire|veterinaires|vet|saint|germain|laye)$/.test(w)), t1 = normTxt(twin.name); return a1.some(w => t1.includes(w)); });
+      if (twin && !nameOk) { x.phone = ''; return true; }
       if (twin) { twin.aka = [...new Set([...(twin.aka || []), x.name, ...(x.aka || [])])].filter(n => n !== twin.name); twin.doctors = x.doctors; return false; }
       const n = normTxt(x.name); return !seen.some(s => s && (s.includes(n) || n.includes(s))) && (seen.push(n), true); });
     VS.list = [...a.sort((x, y) => x.d - y.d), ...extra]; VS.busy = false; vetPaint();
@@ -2079,13 +2082,17 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   function wireVet() {
     const e = dform.elements; if (!e.city) return;
     const cf = e.clinic.closest('.f'), box = document.createElement('div'); box.id = 'vsugg'; box.className = 'vsugg'; cf.after(box);
+    const cbox = document.createElement('div'); cbox.className = 'vsugg'; e.city.closest('.f').after(cbox);
+    for (const k of ['city', 'clinic', 'address']) e[k].setAttribute('autocomplete', 'off');
     let t;
     const pickCity = async () => {
       const v = e.city.value.trim(); if (v.length < 2) { VS.city = null; VS.list = []; return vetPaint(); }
       if (VS.city && normTxt(VS.city.nom) === normTxt(v.replace(/\s*\(\d+\)\s*$/, ''))) return;
-      try { const cs = await vetCity(v.replace(/\s*\(\d+\)\s*$/, '')); const dl = document.getElementById('f_city_l'); if (dl) dl.innerHTML = cs.map(c => `<option value="${esc(c.nom + ' (' + c.cp + ')')}">`).join('');
+      try { const cs = await vetCity(v.replace(/\s*\(\d+\)\s*$/, ''));
+        cbox.innerHTML = cs.length > 1 || (cs[0] && normTxt(cs[0].nom) !== normTxt(v)) ? cs.map((c, i) => `<button type="button" class="vs" data-city="${i}"><strong>${esc(c.nom)}</strong><span>${esc(c.cp)}</span></button>`).join('') : '';
+        cbox.onclick = ev => { const b = ev.target.closest('[data-city]'); if (!b) return; const c = cs[+b.dataset.city]; e.city.value = c.nom; cbox.innerHTML = ''; VS.city = c; vetLoad(c); e.clinic.focus(); };
         const exact = cs.find(c => normTxt(c.nom) === normTxt(v.replace(/\s*\(\d+\)\s*$/, ''))) || (/\(\d{5}\)$/.test(v) ? cs[0] : null);
-        if (exact) { VS.city = exact; vetLoad(exact); }
+        if (exact) { cbox.innerHTML = ''; VS.city = exact; vetLoad(exact); }
       } catch (err) { box.innerHTML = '<div class="hint">' + (inClaude() ? 'Suggestions indisponibles dans cette page Claude : ouvre l’app installée.' : 'Pas de réseau : remplis à la main.') + '</div>'; }
     };
     e.city.addEventListener('input', () => { clearTimeout(t); t = setTimeout(pickCity, 350); });
@@ -2095,7 +2102,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     e.clinic.addEventListener('focus', () => { VS.key = 'clinic'; cf.after(box); vetPaint(); });
     box.addEventListener('click', ev => { const b = ev.target.closest('[data-vs]'); if (!b) return; const x = VS.list[+b.dataset.vs];
       e.clinic.value = b.dataset.nm || x.name; e.address.value = x.address || (VS.city ? VS.city.cp + ' ' + VS.city.nom : '');
-      for (const k of ['phone', 'website', 'email', 'hours']) if (x[k] && e[k]) e[k].value = x[k];
+      for (const k of ['phone', 'website', 'email', 'hours']) if (e[k]) { if (x[k]) { e[k].value = x[k]; e[k].dataset.auto = x[k]; } else if (e[k].dataset.auto && e[k].value === e[k].dataset.auto) { e[k].value = ''; delete e[k].dataset.auto; } }
       if (x.doctors && x.doctors.length === 1 && e.doctor && !e.doctor.value) e.doctor.value = x.doctors[0];
       const nm = b.dataset.nm || x.name, gq = 'https://www.google.com/search?q=' + encodeURIComponent(nm + ' ' + (x.address || '') + ' téléphone');
       box.innerHTML = '<div class="hint">Rempli avec ' + esc(nm) + '. ' + (x.phone ? 'Vérifie, puis ajoute ton vétérinaire référent.' : `Pas de téléphone dans nos sources : <a href="${esc(gq)}" target="_blank" rel="noopener">le chercher sur Google</a>, puis colle-le ci-dessous.`) + '</div>';
