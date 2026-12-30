@@ -2107,7 +2107,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
         return (await r.json()).elements.filter(e => e.tags && e.tags.name).map(e => { const t = e.tags, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
           const street = [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), town = [t['addr:postcode'], t['addr:city']].filter(Boolean).join(' ');
           return { name: t.name, address: [street, town].filter(Boolean).join(', '), phone: t.phone || t['contact:phone'] || '', website: t.website || t['contact:website'] || '', email: t.email || t['contact:email'] || '',
-            hours: t.opening_hours ? ohFr(t.opening_hours) : '', emergency: t.emergency === 'yes', d: (lat && lon) ? Math.hypot((lat - c.lat) * 111, (lon - c.lon) * 111 * Math.cos(c.lat * Math.PI / 180)) : 9, src: 'osm' }; });
+            hours: t.opening_hours ? ohFr(t.opening_hours) : '', emergency: t.emergency === 'yes', lat, lon, hasCp: !!t['addr:postcode'], d: (lat && lon) ? Math.hypot((lat - c.lat) * 111, (lon - c.lon) * 111 * Math.cos(c.lat * Math.PI / 180)) : 9, src: 'osm' }; });
       } catch (e) { }
     }
     return [];
@@ -2142,8 +2142,39 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     } catch (e) { }
     for (const g of byAddr.values()) g.names = [...new Set(g.names.filter(n => n && !/^(groupement|syndicat|ordre)/i.test(n) && !g.doctors.some(d => normTxt(d).endsWith(normTxt(n)))))];
     return [...byAddr.values()].filter(g => !/groupement de defense sanitaire/i.test(normTxt(g.names.join(' ')))).map(g => ({ aka: g.names.slice(1), name: g.names[0] || (g.doctors.length === 1 ? 'Cabinet vétérinaire ' + g.doctors[0] : 'Cabinet vétérinaire'),
-      address: g.address, doctors: [...new Set(g.doctors)], phone: '', website: '', email: '', hours: '', src: 'sirene',
+      address: g.address, doctors: [...new Set(g.doctors)], phone: '', website: '', email: '', hours: '', src: 'sirene', lat: g.lat, lon: g.lon, hasCp: true,
       d: Number.isFinite(g.lat) && g.lat ? Math.hypot((g.lat - c.lat) * 111, (g.lon - c.lon) * 111 * Math.cos(c.lat * Math.PI / 180)) : 9 }));
+  }
+  // recherche par nom dans l'annuaire officiel (département de la ville, ou toute la France) : rattrape les cabinets loin du centre ou mal placés
+  async function vetByName(q, c) {
+    const dep = c && c.code ? (c.code.startsWith('97') ? c.code.slice(0, 3) : c.code.slice(0, 2)) : '';
+    const out = [];
+    try { const r = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${encodeURIComponent(q)}&activite_principale=75.00Z&etat_administratif=A&per_page=10${dep ? '&departement=' + dep : ''}`);
+      if (!r.ok) return out; const j = await r.json();
+      for (const e of j.results || []) for (const m of e.matching_etablissements || []) {
+        if (m.etat_administratif && m.etat_administratif !== 'A') continue;
+        const person = e.nature_juridique === '1000', ens = (m.liste_enseignes || [])[0] || m.nom_commercial;
+        const lat = +m.latitude, lon = +m.longitude;
+        out.push({ name: capWords(ens || (person ? 'Cabinet vétérinaire Dr ' : '') + e.nom_complet.replace(/\s*\(.*\)$/, '')), aka: ens && !person ? [capWords(e.nom_complet.replace(/\s*\(.*\)$/, ''))] : [],
+          address: capWords(m.adresse || ''), doctors: person ? ['Dr ' + capWords(e.nom_complet.replace(/\s*\(.*\)/, ''))] : [], phone: '', website: '', email: '', hours: '', src: 'sirene', lat, lon, hasCp: true,
+          d: c && lat ? Math.hypot((lat - c.lat) * 111, (lon - c.lon) * 111 * Math.cos(c.lat * Math.PI / 180)) : 99 });
+      }
+    } catch (e) { }
+    return out;
+  }
+  async function vetMore(q) {
+    VS.asked = VS.asked || new Set(); const k = (VS.city ? VS.city.code : '') + '|' + q; if (VS.asked.has(k)) return; VS.asked.add(k);
+    const seq = VS.seq, add = await vetByName(q, VS.city); if (seq !== VS.seq) return;
+    const have = new Set((VS.list || []).map(x => normTxt(x.address)));
+    const fresh = add.filter(x => x.address && !have.has(normTxt(x.address)) && (have.add(normTxt(x.address)), true));
+    if (fresh.length) { VS.list = [...(VS.list || []), ...fresh]; vetPaint(); }
+  }
+  // adresse sans code postal (fréquent dans OpenStreetMap) : on la complète depuis la position du cabinet
+  async function vetFixAddr(x) {
+    if (x.hasCp || /\b\d{5}\b/.test(x.address || '') || !x.lat) return x.address;
+    try { const r = await fetch(`https://data.geopf.fr/geocodage/reverse?lat=${x.lat}&lon=${x.lon}&limit=1`); const f = (await r.json()).features?.[0]?.properties;
+      if (f && f.postcode) { const parts = String(x.address || '').split(', ').filter(Boolean); if (parts.length > 1) parts.pop(); return parts.length ? parts.join(', ') + ', ' + f.postcode + ' ' + f.city : f.label; } } catch (e) { }
+    return x.address;
   }
   async function vetLoad(c) {
     const seq = VS.seq = (VS.seq || 0) + 1; VS.busy = true; vetPaint();
@@ -2162,18 +2193,21 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   function vetPaint(force) {
     const box = document.getElementById('vsugg'); if (!box || !dform) return;
     const e = dform.elements, q = normTxt(e.clinic.value + ' ' + (VS.key === 'address' ? e.address.value : ''));
-    if (!VS.city) { box.innerHTML = ''; return; }
+    if (!VS.city) { const w = normTxt(e.clinic.value); if (w.length >= 3 && VS.key === 'clinic') { VS.city = null; clearTimeout(VS.mt); VS.mt = setTimeout(async () => { const l = await vetByName(w, null); if (normTxt(e.clinic.value) !== w || VS.city) return;
+        box.innerHTML = l.length ? l.slice(0, 6).map(x => `<button type="button" class="vs" data-vn="1" data-x="${esc(JSON.stringify(x))}"><strong>${esc(x.name)}</strong><span>${esc(x.address)}</span></button>`).join('') + '<div class="hint">Indique la ville au-dessus pour des suggestions plus précises.</div>' : ''; }, 500); } else box.innerHTML = ''; return; }
     if (VS.busy) { box.innerHTML = '<div class="hint">Recherche des cabinets à ' + esc(VS.city.nom) + '…</div>'; return; }
     const words = normTxt(VS.key === 'address' ? e.address.value : e.clinic.value).split(' ').filter(w => w.length > 1);
     const hits = VS.list.filter(x => { const t = normTxt(x.name + ' ' + (x.aka || []).join(' ') + ' ' + x.address + ' ' + (x.doctors || []).join(' ')); return words.every(w => t.includes(w)); }).slice(0, 6);
-    if (!VS.list.length) { box.innerHTML = '<div class="hint">Aucun cabinet trouvé à ' + esc(VS.city.nom) + ' : remplis à la main.</div>'; return; }
+    if (words.join('').length >= 3 && hits.length < 2 && VS.key !== 'address') { clearTimeout(VS.mt); const q = words.join(' '); VS.mt = setTimeout(() => vetMore(q), 500); }
+    if (!VS.list.length) { box.innerHTML = '<div class="hint">Aucun cabinet trouvé à ' + esc(VS.city.nom) + ' : tape le nom de ton cabinet, ou remplis à la main.</div>'; return; }
     const shown = x => { const al = [x.name, ...(x.aka || [])]; return al.find(n => words.length && words.every(w => normTxt(n).includes(w))) || x.name; };
     const others = x => [x.name, ...(x.aka || [])].filter(n => n !== shown(x));
     box.innerHTML = (hits.length ? hits.map(x => `<button type="button" class="vs" data-vs="${VS.list.indexOf(x)}" data-nm="${esc(shown(x))}"><strong>${esc(shown(x))}</strong>${others(x).length ? `<span>aussi : ${esc(others(x).join(', '))}</span>` : ''}<span>${esc(x.address || VS.city.nom)}${x.d < 9 ? ' · ' + km(Math.round(x.d * 1000)) : ''}${x.phone ? ' · ' + esc(x.phone) : ''}${x.doctors && x.doctors.length ? ' · ' + esc(x.doctors.slice(0, 3).join(', ')) : ''}</span></button>`).join('')
-      : '<div class="hint">Pas de cabinet qui correspond, tu peux continuer à la main.</div>') + `<div class="hint">${VS.list.length} cabinet${VS.list.length > 1 ? 's' : ''} à moins de 10 km de ${esc(VS.city.nom)} · données OpenStreetMap et annuaire officiel des entreprises : vérifie le téléphone et l’adresse avant d’enregistrer.</div>`;
+      : '<div class="hint">Pas encore de cabinet qui correspond (je cherche aussi dans tout le département). Sinon, remplis les champs à la main : tout reste modifiable.</div>') + `<div class="hint">${VS.list.length} cabinet${VS.list.length > 1 ? 's' : ''} à moins de 10 km de ${esc(VS.city.nom)} · données OpenStreetMap et annuaire officiel des entreprises : vérifie le téléphone et l’adresse avant d’enregistrer.</div>`;
   }
   function wireVet() {
     const e = dform.elements; if (!e.city) return;
+    VS.city = null; VS.list = []; VS.seq = (VS.seq || 0) + 1;
     const cf = e.clinic.closest('.f'), box = document.createElement('div'); box.id = 'vsugg'; box.className = 'vsugg'; cf.after(box);
     const cbox = document.createElement('div'); cbox.className = 'vsugg'; e.city.closest('.f').after(cbox);
     for (const k of ['city', 'clinic', 'address']) e[k].setAttribute('autocomplete', 'off');
@@ -2187,6 +2221,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
         const vn = normTxt(v.replace(/\(?\b\d{5}\b\)?/g, ''));
         const exact = cs.find(c => vn && normTxt(c.nom) === vn) || (/\b\d{5}\b/.test(v) && cs.length === 1 ? cs[0] : null);
         if (exact) { cbox.innerHTML = ''; VS.city = exact; vetLoad(exact); }
+        else if (cs[0] && (!VS.city || VS.city.code !== cs[0].code)) { VS.city = cs[0]; vetLoad(cs[0]); }   // en attendant un choix dans la liste, on prend la ville la plus probable
       } catch (err) { box.innerHTML = '<div class="hint">' + (inClaude() ? 'Suggestions indisponibles dans cette page Claude : ouvre l’app installée.' : 'Pas de réseau : remplis à la main.') + '</div>'; }
     };
     e.city.addEventListener('input', () => { clearTimeout(t); t = setTimeout(pickCity, 350); });
@@ -2194,14 +2229,15 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     e.clinic.addEventListener('input', () => { VS.key = 'clinic'; vetPaint(); });
     e.address.addEventListener('input', () => { VS.key = 'address'; const a = e.address.closest('.f'); if (VS.city) a.after(box); vetPaint(); });
     e.clinic.addEventListener('focus', () => { VS.key = 'clinic'; cf.after(box); vetPaint(); });
-    box.addEventListener('click', ev => { const b = ev.target.closest('[data-vs]'); if (!b) return; const x = VS.list[+b.dataset.vs];
-      e.clinic.value = b.dataset.nm || x.name; e.address.value = x.address || (VS.city ? VS.city.cp + ' ' + VS.city.nom : '');
+    box.addEventListener('click', ev => { const b = ev.target.closest('[data-vs],[data-vn]'); if (!b) return; const x = b.dataset.vn ? JSON.parse(b.dataset.x) : VS.list[+b.dataset.vs];
+      e.clinic.value = b.dataset.nm || x.name; e.address.value = x.address || (VS.city ? (VS.city.cps.length === 1 ? VS.city.cp + ' ' : '') + VS.city.nom : '');
+      const before = e.address.value; vetFixAddr(x).then(a => { if (a && a !== x.address && e.address.value === before) e.address.value = a; });
       for (const k of ['phone', 'website', 'email', 'hours']) if (e[k]) { if (x[k]) { e[k].value = x[k]; e[k].dataset.auto = x[k]; } else if (e[k].dataset.auto && e[k].value === e[k].dataset.auto) { e[k].value = ''; delete e[k].dataset.auto; } }
       if (x.doctors && x.doctors.length === 1 && e.doctor && !e.doctor.value) e.doctor.value = x.doctors[0];
       const nm = b.dataset.nm || x.name, gq = 'https://www.google.com/search?q=' + encodeURIComponent(nm + ' ' + (x.address || '') + ' téléphone');
       box.innerHTML = '<div class="hint">Rempli avec ' + esc(nm) + '. ' + (x.phone ? 'Vérifie, puis ajoute ton vétérinaire référent.' : `Pas de téléphone dans nos sources : <a href="${esc(gq)}" target="_blank" rel="noopener">le chercher sur Google</a>, puis colle-le ci-dessous.`) + '</div>';
       e.doctor?.focus(); });
-    if (e.city.value) { VS.city = null; pickCity(); }
+    if (e.city.value) pickCity();
   }
 
   // ---------- lire une vignette de vaccin en photo (sur le téléphone, avec Tesseract) ----------
@@ -2584,7 +2620,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
           ${v.address ? `<a class="btn" target="_blank" rel="noopener" href="${mapsDir((v.clinic ? v.clinic + ', ' : '') + v.address)}">Itinéraire</a>` : ''}
           ${v.website ? `<a class="btn" target="_blank" rel="noopener" href="${esc(/^https?:/.test(v.website) ? v.website : 'https://' + v.website)}">Prendre RDV</a>` : ''}
           ${v.email ? `<a class="btn" href="mailto:${esc(v.email)}">E-mail</a>` : ''}
-        </div></div>
+        </div>${!v.phone || !v.email ? `<div class="hint" style="margin-top:10px">${!v.phone ? 'Pas de téléphone enregistré' : 'Pas d’e-mail enregistré'} : les annuaires gratuits ne le donnent pas toujours. <a href="https://www.google.com/search?q=${encodeURIComponent((v.clinic || 'vétérinaire') + ' ' + (v.address || v.city || '') + (v.phone ? ' e-mail' : ' téléphone'))}" target="_blank" rel="noopener">Le chercher</a>, puis <button type="button" class="linkbtn" data-act="editVet">corrige la fiche</button> : tous les champs se modifient à la main.</div>` : ''}</div>
       ${v.emergency || v.emergencyPhone ? `<div class="card emerg"><span class="label">Urgences nuit & week-end</span><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px"><strong>${esc(v.emergency || '')}</strong>${v.emergencyPhone ? `<a class="btn sm" href="${tel(v.emergencyPhone)}">${esc(v.emergencyPhone)}</a>` : ''}</div></div>` : ''}
       <div class="card"><div class="sechead" style="margin-bottom:10px"><h3>Le cabinet</h3></div>
         <dl class="kv">
