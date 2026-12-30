@@ -1,6 +1,6 @@
 // Carnet Patte : service worker de la version installable.
 // 1) garde l'app disponible hors ligne ; 2) vérifie les rappels en arrière-plan (Android, app installée).
-const V = 'cp-app-v21';
+const V = 'cp-app-v22';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cp-app-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -28,7 +28,10 @@ async function bgCheck(all) {
   if (!fresh.length) return 0;
   const when = n => n < 0 ? 'en retard' : n === 0 ? 'aujourd’hui' : 'dans ' + n + ' j';
   const title = fresh.length === 1 ? fresh[0].pet + ' : ' + fresh[0].t + ' ' + when(fresh[0].n) : fresh.length + ' rappels Carnet Patte';
-  await self.registration.showNotification(title, { body: fresh.slice(0, 5).map(x => x.pet + ' : ' + x.t + ' (' + when(x.n) + ')').join('\n'), tag: 'cp-fond', icon: 'icon-192.png', badge: 'icon-192.png', lang: 'fr' });
+  // un seul rappel : boutons « C'est fait » et « Prendre RDV » (Android ; l'iPhone n'affiche pas de boutons)
+  const one = fresh.length === 1 && fresh[0].kind !== 'Anniversaire';
+  await self.registration.showNotification(title, { body: fresh.slice(0, 5).map(x => x.pet + ' : ' + x.t + ' (' + when(x.n) + ')').join('\n'), tag: 'cp-fond', icon: 'icon-192.png', badge: 'icon-192.png', lang: 'fr',
+    data: fresh.length === 1 ? { key: fresh[0].key } : {}, actions: one ? [{ action: 'done', title: 'C’est fait' }, { action: 'rdv', title: 'Prendre RDV' }] : [] });
   return fresh.length;
 }
 // notification envoyée par le script Google (vide) : le texte vient des données du téléphone.
@@ -37,5 +40,10 @@ self.addEventListener('push', e => e.waitUntil(bgCheck().catch(() => 0).then(n =
 self.addEventListener('periodicsync', e => { if (e.tag === 'rappels') e.waitUntil(bgCheck()); });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => ws.length ? ws[0].focus() : self.clients.openWindow('./')));
+  const key = (e.notification.data || {}).key || '', act = e.action || 'open';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    const sc = self.registration.scope, w = ws.find(c => c.url.startsWith(sc) && !c.url.slice(sc.length).startsWith('testeurs/'));   // pas la fenêtre de la version testeurs
+    if (w) return w.focus().then(c => { if (key) (c || w).postMessage({ cpAct: act, key }); });
+    return self.clients.openWindow('./' + (key ? '?act=' + encodeURIComponent(act) + '&key=' + encodeURIComponent(key) : ''));
+  }));
 });

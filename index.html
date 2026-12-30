@@ -440,6 +440,12 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
 .lrad{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:13px;color:var(--ink-2)}
 /* iPhone : un champ de moins de 16 px fait zoomer la page, et elle reste zoomée */
 @media (max-width:820px){input,select,textarea{font-size:16px!important}}
+.quick .qrow{display:flex;gap:8px;flex-wrap:wrap}
+.quick .qrow input{flex:1 1 180px;min-width:0}
+.quick .btn.rec{background:var(--warn,#c0392b);color:#fff;border-color:transparent}
+.quickhint{background:color-mix(in srgb,var(--accent,#ccc) 14%,transparent);border-radius:10px;padding:8px 10px}
+.insrows>div{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.insrows>div>span:first-child{flex:1}
 </style>
 
 <div class="wrap">
@@ -1068,8 +1074,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     const diff = Math.abs((parse(reco) - parse(v.next)) / 864e5);
     return diff > 31 ? reco : null;
   }
-  function editSoin(p, s) {
-    const isNew = !s; s = s || { date: iso(today()), type: 'Vermifuge', every: '3' };
+  function editSoin(p, s, preset) {
+    const isNew = !s; s = s || { date: iso(today()), type: 'Vermifuge', every: '3', ...(preset || {}) };
     s = { ...s, every: (EVERY.find(e => e[0] === String(s.every || '')) || EVERY[0])[1] };
     openForm({ title: isNew ? 'Ajouter un soin' : 'Modifier le soin', values: s, fields: [
       { key: 'type', label: 'Type', type: 'select', options: SOINS },
@@ -1223,8 +1229,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     (p.soins || []).forEach(s => { if (s.cost) out.push({ id: 's' + s.id, date: s.date, cat: soinCat(s.type || ''), label: s.type + (s.detail ? ' — ' + s.detail : ''), amount: +s.cost, src: 'soin' }); });
     return out.filter(x => x.amount > 0 && x.date).sort((a, b) => b.date.localeCompare(a.date));
   }
-  function editExpense(p, d) {
-    const isNew = !d; d = d || { date: iso(today()), cat: 'Vétérinaire' };
+  function editExpense(p, d, preset) {
+    const isNew = !d; d = d || { date: iso(today()), cat: 'Vétérinaire', ...(preset || {}) };
     openForm({ title: isNew ? 'Ajouter une dépense' : 'Modifier la dépense', values: d, fields: [
       { key: 'label', label: 'Intitulé', req: true, full: true, ph: 'ex. consultation + radio' },
       { key: 'amount', label: 'Montant (€)', type: 'number', req: true },
@@ -1816,9 +1822,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       body: n < 0 ? `${x.kind} en retard de ${-n} jours (prévu le ${fmt(x.next)}). Si c’est fait, note-le dans Carnet Patte.`
         : n === 0 ? `${x.kind} prévu aujourd’hui.` : `${x.kind} prévu le ${fmtLong(x.next)}.` }; };
   async function swReg() { try { return 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; } catch (e) { return null; } }
-  async function notify(title, body, tag) {
+  async function notify(title, body, tag, extra) {
     const reg = await swReg(), opt = { body, tag, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'fr' };
-    if (reg) return reg.showNotification(title, opt);
+    if (reg) return reg.showNotification(title, { ...opt, ...(extra || {}) });
     return new Notification(title, opt);
   }
   // mémoire commune avec le service worker (cache 'cp-data') : rappels à venir et rappels déjà envoyés
@@ -1839,7 +1845,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       if (sent[key] && !force) continue;
       fresh.push(x); sent[key] = Date.now();
     }
-    if (fresh.length === 1) { const m = notifText(fresh[0]); await notify(m.title, m.body, 'cp-' + fresh[0].next).catch(() => {}); }
+    if (fresh.length === 1) { const m = notifText(fresh[0]), k = dueKey(fresh[0]);
+      await notify(m.title, m.body, 'cp-' + fresh[0].next, { data: { key: k }, actions: fresh[0].kind === 'Anniversaire' ? [] : [{ action: 'done', title: 'C’est fait' }, { action: 'rdv', title: 'Prendre RDV' }] }).catch(() => {}); }
     else if (fresh.length > 1) {                               // un seul message groupé
       const names = [...new Set(fresh.map(x => x.pet.name))];
       await notify(fresh.length + ' rappels pour ' + names.join(', ').replace(/, ([^,]*)$/, ' et $1'),
@@ -2004,7 +2011,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     return `<div class="card"><div class="sechead" style="margin-bottom:10px"><h3>Budget des 12 prochains mois</h3><span class="big mono">${eur(tot)}</span></div>
       <div class="hint" style="margin-bottom:10px">soit ${eur(tot / 12)} par mois, d’après les derniers prix que tu as notés. Pratique pour comparer avec une assurance santé animale.</div>
       <div class="cats-bars">${cats.map(([c, v]) => `<div class="cb"><span class="n">${esc(c)}</span><span class="bar"><span style="width:${Math.max(4, v / max * 100)}%"></span></span><span class="v mono">${eur(v)}</span></div>`).join('')}</div>
-      <div class="hint" style="margin-top:8px">${f.map(x => esc(x.label)).join(' · ')}</div></div>`;
+      <div class="hint" style="margin-top:8px">${f.map(x => esc(x.label)).join(' · ')}</div>${insHtml(p, f)}</div>`;
   }
   function printGarde() {
     if (inClaude()) return toast('L’impression n’est pas possible dans une page Claude : utilise « Enregistrer en PDF ».');
@@ -2424,6 +2431,151 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     dform.querySelector('.db')?.prepend(h);
   }
 
+
+  // ---------- saisie rapide, au clavier ou à la voix (« Vermifuge Thalie aujourd'hui ») ----------
+  // Rien n'est enregistré directement : la phrase ouvre le formulaire pré-rempli, que l'on relit.
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const QMOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+  const QSOINS = [[/vermifug/, 'Vermifuge'], [/anti ?puces?|antiparasit|pipette|\bpuces?\b|\btiques?\b/, 'Antiparasitaire (puces/tiques)'], [/detartr/, 'Détartrage'], [/toilett/, 'Toilettage'],
+    [/chirurg|operation|operee?\b|sterilis|castr/, 'Chirurgie'], [/traitement|antibio|medicament|cachet|comprime/, 'Traitement'], [/consult|visite|\bvu le veto|chez le veto/, 'Consultation'], [/\bpese|pesee|\bpoids\b/, 'Pesée']];
+  const QVAX = /\bvaccin|\brage\b|typhus|coryza|leucose|felv|chppi|lepto|parvo|\bcarre\b|toux du chenil|piroplasmose|leishmaniose|myxomatose|\bvhd\b/;
+  function quickDate(t, num) {
+    const day = n => { const d = today(); d.setDate(d.getDate() + n); return iso(d); };
+    if (/\bavant hier\b/.test(t)) return [day(-2), 'avant-hier'];
+    if (/\bhier\b/.test(t)) return [day(-1), 'hier'];
+    if (/\baujourd ?hui|\bce matin\b|\bce soir\b|\bce midi\b|\btout a l heure\b/.test(t)) return [day(0), 'aujourd’hui'];
+    let m = t.match(/\bil y a (\d+|un|une|deux|trois) (jours?|semaines?)\b/);
+    if (m) { const n = { un: 1, une: 1, deux: 2, trois: 3 }[m[1]] || +m[1]; return [day(-n * (m[2][0] === 's' ? 7 : 1)), 'il y a ' + m[1] + ' ' + m[2]]; }
+    if (/\bsemaine derniere\b/.test(t)) return [day(-7), 'la semaine dernière'];
+    m = t.match(new RegExp('\\b(\\d{1,2}|1er|premier) (' + QMOIS.join('|') + ')(?: (\\d{4}))?\\b'));
+    const mk = (d, mo, y) => { const now = today(); let yy = y || now.getFullYear(); let x = new Date(yy, mo, d); if (!y && x > now) x = new Date(yy - 1, mo, d); return x.getMonth() === mo ? iso(x) : null; };
+    if (m) { const d = /^(1er|premier)$/.test(m[1]) ? 1 : +m[1], r = mk(d, QMOIS.indexOf(m[2]), m[3] ? +m[3] : 0); if (r) return [r, 'le ' + fmt(r)]; }
+    m = num;   // 12/01 ou 12/01/2026
+    if (m && +m[2] >= 1 && +m[2] <= 12) { const y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : 0, r = mk(+m[1], +m[2] - 1, y); if (r) return [r, 'le ' + fmt(r)]; }
+    return [day(0), 'aujourd’hui (par défaut)'];
+  }
+  function parseQuick(raw) {
+    const low = String(raw || '').toLowerCase().replace(/(\d),(\d)/g, '$1.$2'), bare = low.replace(/\d+(?:\.\d+)?\s*(?:€|euros?\b|eur\b|kg\b|kilos?\b|kilogrammes?\b)/g, ' '), t = normTxt(bare);
+    const num = bare.match(/\b(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}|\d{2}))?\b/);
+    const named = S.pets.filter(p => p.name && new RegExp('\\b' + normTxt(p.name).replace(/ /g, '\\s') + '\\b').test(t));
+    const q = { raw, pet: named.length === 1 ? named[0] : null };
+    if (!q.pet && S.pets.length === 1) q.pet = S.pets[0];
+    const cost = low.match(/(\d+(?:\.\d+)?)\s*(?:€|euros?\b|eur\b)/), kg = low.match(/(\d+(?:\.\d+)?)\s*(?:kg|kilos?|kilogrammes?)\b/);
+    [q.date, q.dateTxt] = quickDate(t, num);
+    if (cost) q.cost = +cost[1]; if (kg) q.kg = +kg[1];
+    if (QVAX.test(t)) q.kind = 'vax';
+    else { const s = QSOINS.find(([re]) => re.test(t)); if (s) { q.kind = 'soin'; q.type = s[1]; } else if (q.kg) { q.kind = 'soin'; q.type = 'Pesée'; } else if (q.cost || /achat|achete|croquette|paye|depense/.test(t)) q.kind = 'exp'; }
+    if (q.kind === 'exp') q.cat = /croquette|pate|patee|nourriture|aliment|friandise/.test(t) ? 'Alimentation' : /jouet|laisse|harnais|panier|litiere|gamelle|griffoir|arbre a chat/.test(t) ? 'Accessoires'
+      : /pension|garde|pet ?sitter/.test(t) ? 'Pension / garde' : /assurance/.test(t) ? 'Assurance' : /toilett/.test(t) ? 'Toilettage' : /veto|consult/.test(t) ? 'Vétérinaire' : 'Autre';
+    return q;
+  }
+  function vaxFromText(p, t) {
+    const stop = /^(avec|plus|virus|rappel|vaccin|felin|feline|canine|maladie|chien|chat|hepatite)$/;
+    const had = new Set((p.vaccines || []).map(v => v.name));
+    const sc = vaxList(p.species).map(v => ({ v, s: (had.has(v.n) ? 0.5 : 0) + normTxt(v.n).split(' ').filter(w => w.length > 3 && !stop.test(w)).filter(w => t.includes(w)).length + (/\b(felv)\b/.test(t) && /FeLV/.test(v.n) ? 2 : 0) + (/\bchppi/.test(t) && /CHPPi/.test(v.n) ? 2 : 0) })).filter(x => x.s >= 1).sort((a, b) => b.s - a.s);
+    return sc.length && (sc.length === 1 || sc[0].s > sc[1].s) ? sc[0].v.n : '';
+  }
+  function quickOpen(q) {
+    const p = q.pet; if (!p) return;
+    if (S.cur !== p.id) { S.cur = p.id; saveUi(); render(); }
+    const t = normTxt(q.raw); let what = '';
+    if (q.kind === 'vax') { const name = vaxFromText(p, t); what = name ? 'vaccin ' + name : 'un vaccin (choisis lequel)'; editVax(p, null, { name, date: q.date, ...(q.cost ? { cost: q.cost } : {}) }); }
+    else if (q.kind === 'soin') { what = q.type; const prev = [...(p.soins || [])].filter(s => s.type === q.type).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+      editSoin(p, null, { type: q.type, date: q.date, ...(prev ? { detail: prev.detail || '', every: prev.every || '' } : /Vermifuge|Antiparasitaire/.test(q.type) ? {} : { every: '' }), ...(q.cost ? { cost: q.cost } : {}), ...(q.kg ? { kg: q.kg } : {}) }); }
+    else { what = 'dépense ' + q.cat; editExpense(p, null, { label: q.raw.trim().slice(0, 80), date: q.date, cat: q.cat, ...(q.cost ? { amount: q.cost } : {}) }); }
+    const h = document.createElement('div'); h.className = 'hint quickhint'; h.style.gridColumn = '1/-1';
+    h.innerHTML = `Pour <strong>${esc(p.name)}</strong> · ${esc(what)} · ${esc(q.dateTxt)}${q.cost ? ' · ' + eur(q.cost) : ''}${q.kg ? ' · ' + String(q.kg).replace('.', ',') + ' kg' : ''}.<br>Compris d’après « ${esc(q.raw.trim())} ». Relis et corrige avant d’enregistrer.`;
+    dform.querySelector('.db')?.prepend(h);
+  }
+  function quickGo(text) {
+    text = String(text || '').trim(); if (!text) return toast('Écris ou dicte une phrase, par exemple « Vermifuge Thalie aujourd’hui ».');
+    if (!S.pets.length) return toast('Ajoute d’abord un animal.');
+    const q = parseQuick(text);
+    if (!q.kind) return openPanel('Phrase non reconnue', `<div class="hint">Je n’ai pas trouvé de vaccin, de soin, de pesée ou de dépense dans « ${esc(text)} ».</div><div class="hint">Exemples : « Vermifuge Thalie aujourd’hui », « Vaccin rage Guinness le 12 janvier », « Pesée Inès 4,2 kg », « Croquettes 45 euros ».</div>`);
+    if (!q.pet) { S.quick = q; return openPanel('Pour quel animal ?', `<div class="hint">« ${esc(text)} »</div><div class="actions">${S.pets.map(p => `<button type="button" class="btn" data-qpet="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>`); }
+    quickOpen(q);
+  }
+  async function srLocal() { try { return SR && SR.available && (await SR.available({ langs: ['fr-FR'], processLocally: true })) === 'available'; } catch (e) { return false; } }
+  let srOn = null;
+  async function quickMic() {
+    const inp = document.getElementById('qtext'), btn = document.querySelector('[data-act=qmic]');
+    if (srOn) { srOn.stop(); return; }
+    if (!SR) return toast('La dictée n’est pas disponible dans ce navigateur : tape ta phrase.');
+    const r = new SR(), local = await srLocal(); r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 1;
+    if (local) r.processLocally = true;
+    let fin = '';
+    r.onresult = e => { let s = ''; for (const x of e.results) s += x[0].transcript; if (inp) inp.value = s; if (e.results[e.results.length - 1].isFinal) fin = s; };
+    r.onerror = e => { toast(e.error === 'not-allowed' ? 'Micro refusé : autorise-le dans les réglages du navigateur, ou tape ta phrase.' : e.error === 'network' ? 'Pas de réseau pour la dictée : tape ta phrase.' : 'Dictée interrompue.'); };
+    r.onend = () => { srOn = null; if (btn) { btn.textContent = 'Dicter'; btn.classList.remove('rec'); } if (fin.trim()) quickGo(fin); };
+    srOn = r; if (btn) { btn.textContent = 'Stop'; btn.classList.add('rec'); }
+    try { r.start(); } catch (e) { srOn = null; }
+  }
+  function quickHtml() {
+    if (!S.pets.length) return '';
+    return `<div class="card quick"><div class="sechead"><h3>Saisie rapide</h3></div>
+      <div class="qrow"><input id="qtext" type="text" autocomplete="off" enterkeyhint="go" placeholder="ex. Vermifuge ${esc(S.pets[0].name)} aujourd’hui" aria-label="Saisie rapide">
+      ${SR ? '<button type="button" class="btn" data-act="qmic">Dicter</button>' : ''}<button type="button" class="btn primary" data-act="qgo">Préparer</button></div>
+      <div class="hint" style="margin-top:6px">Vaccin, soin, pesée ou dépense : l’app prépare la fiche, tu la relis avant d’enregistrer.${SR ? ' <span id="qprivacy">Avec « Dicter », ta voix est transcrite par le service de reconnaissance du navigateur (Google sur Android, Apple sur iPhone), pas par Carnet Patte. Pour ne rien envoyer, tape ta phrase.</span>' : ''}</div></div>`;
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'qtext') { e.preventDefault(); quickGo(e.target.value); } });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-qpet]'); if (!b || !S.quick) return; const q = { ...S.quick, pet: S.pets.find(p => p.id === b.dataset.qpet) }; S.quick = null; quickOpen(q); });
+  // si le téléphone sait transcrire sans envoyer la voix, on le dit
+  setTimeout(async () => { if (await srLocal()) { const el = document.getElementById('qprivacy'); if (el) el.textContent = 'Avec « Dicter », ta voix est transcrite sur le téléphone, sans être envoyée.'; } }, 1500);
+
+  // ---------- boutons des notifications : « C'est fait » et « Prendre RDV » ----------
+  // Android (Chrome) affiche les boutons ; l'iPhone ne les affiche pas : toucher la notification ouvre l'app sur l'animal.
+  function notifAct(act, key) {
+    if (!key) return;
+    const [pid, kind, t] = String(key).split('|'), p = S.pets.find(x => x.id === pid); if (!p) return;
+    S.cur = p.id; saveUi();
+    if (act === 'rdv') { S.tab = 'veto'; render(); return askRdv(p); }
+    if (act === 'done') {
+      render();
+      if (kind === 'Vaccin') { const v = latestVax(p).find(x => x.name === t); return v ? renewVax(p, v) : editVax(p, null, { name: t, date: iso(today()) }); }
+      if (kind === 'Anniversaire') return;
+      const prev = [...(p.soins || [])].filter(s => s.type === kind).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+      editSoin(p, null, { type: kind, date: iso(today()), ...(prev ? { detail: prev.detail || '', every: prev.every || '', cost: prev.cost || '' } : {}) });
+      const h = document.createElement('div'); h.className = 'hint'; h.style.gridColumn = '1/-1'; h.textContent = 'Fait aujourd’hui ? Vérifie la date et le produit, puis enregistre.'; dform.querySelector('.db')?.prepend(h);
+      return;
+    }
+    S.tab = kind === 'Vaccin' ? 'vaccins' : 'fiche'; render();
+  }
+  function notifFromUrl() {
+    const u = new URL(location.href), act = u.searchParams.get('act'), key = u.searchParams.get('key'); if (!key) return;
+    u.searchParams.delete('act'); u.searchParams.delete('key'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+    let n = 0; const go = () => S.pets.length ? notifAct(act, key) : (++n < 40 && setTimeout(go, 150)); go();
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.cpAct) notifAct(e.data.cpAct, e.data.key); });
+  setTimeout(notifFromUrl, 300);
+
+  // ---------- budget comparé à un devis d'assurance (chiffres saisis par l'utilisateur) ----------
+  function insForm(p) {
+    const q = p.insQuote || {};
+    openForm({ title: 'Comparer avec un devis d’assurance', values: { ...q, prev: q.prev || '' }, fields: [
+      { key: 'month', label: 'Cotisation (€ par mois)', type: 'number', req: true },
+      { key: 'rate', label: 'Taux de remboursement (%)', type: 'number', req: true, ph: 'ex. 70' },
+      { key: 'franchise', label: 'Franchise (€ par an)', type: 'number', ph: '0 si aucune' },
+      { key: 'cap', label: 'Plafond de remboursement (€ par an)', type: 'number', ph: 'vide si aucun' },
+      { key: 'prev', label: 'Forfait prévention (€ par an)', type: 'number', ph: 'vaccins, vermifuge… 0 si aucun', help: 'Souvent séparé des soins' }
+    ], onSave: o => { savePet({ ...p, insQuote: o }); toast('Devis enregistré pour ' + p.name); }, onDelete: p.insQuote ? () => savePet({ ...p, insQuote: null }) : null, deleteLabel: 'Effacer ce devis', deleteConfirm: 'Effacer le devis enregistré ?' });
+    const h = document.createElement('div'); h.className = 'hint'; h.style.gridColumn = '1/-1';
+    h.textContent = 'Recopie les chiffres de ton devis : Carnet Patte n’a aucun tarif ni aucun assureur en mémoire. Rien n’est envoyé.'; dform.querySelector('.db')?.prepend(h);
+  }
+  function insHtml(p, f) {
+    const q = p.insQuote;
+    if (!q || !+q.month) return `<div class="actions" style="margin-top:10px"><button class="btn sm" data-act="insQuote">Comparer avec un devis d’assurance</button></div>`;
+    const isPrev = x => x.cat === 'Vaccins' || /Vermifuge|Antiparasitaire/.test(x.label);
+    const care = f.filter(x => !isPrev(x) && ['Vétérinaire', 'Médicaments'].includes(x.cat)).reduce((s, x) => s + x.amount, 0);
+    const prev = f.filter(isPrev).reduce((s, x) => s + x.amount, 0);
+    let back = Math.max(0, care - (+q.franchise || 0)) * Math.min(100, Math.max(0, +q.rate || 0)) / 100; if (+q.cap) back = Math.min(back, +q.cap);
+    back += Math.min(prev, +q.prev || 0);
+    const cost = +q.month * 12, diff = back - cost;
+    return `<div class="inscmp" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><div class="sechead"><h3 style="font-size:15px">Avec ton devis d’assurance</h3><button class="btn ghost sm" data-act="insQuote">Modifier</button></div>
+      <div class="insrows"><div><span>Cotisations sur 12 mois</span><span class="mono">${eur(cost)}</span></div>
+      <div><span>Remboursement estimé de ce budget</span><span class="mono">${eur(back)}</span></div>
+      <div><span><strong>${diff >= 0 ? 'Gain' : 'Surcoût'} sur les dépenses prévues</strong></span><span class="mono"><strong>${eur(Math.abs(diff))}</strong></span></div></div>
+      <div class="hint" style="margin-top:6px">Soins pris en compte : ${eur(care)} (vétérinaire, traitements), prévention : ${eur(prev)}. Alimentation et toilettage exclus. Estimation d’après les chiffres de ton devis, à vérifier dans ses conditions. Une assurance sert surtout pour les imprévus (accident, opération), que ce budget ne peut pas prévoir.</div></div>`;
+  }
   // ---------- listes de suggestions maison (remplacent les listes du navigateur) ----------
   // Les listes natives (datalist) s'ouvrent toutes seules au focus et restent figées par-dessus la page quand on fait défiler.
   // Ici : la liste s'affiche sous le champ, dans la page, seulement quand on tape ; elle se ferme au choix, avec Échap ou en quittant le champ.
@@ -2789,6 +2941,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       ${tot12 ? `<div class="card"><div class="sechead" style="margin-bottom:8px"><h3>Dépenses du foyer</h3><span class="big mono">${eur(tot12)}</span></div>
         <div class="hint">sur 12 mois · ${S.pets.map(p => esc(p.name) + ' ' + eur(allExp.filter(x => x.pet.id === p.id && x.date >= iso(y12)).reduce((s, x) => s + x.amount, 0))).join(' · ')}</div></div>` : ''}
       ${notifCard()}
+      ${quickHtml()}
       <div class="card pal"><div class="sechead"><h3>Couleurs à tester</h3></div>
         <div class="palgrid">${PALS.map(([k, n, w, sw]) => `<button class="palbtn" data-pal="${k}" aria-pressed="${curPal() === k}"><span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span><span><span class="t">${n}</span><span class="s">Wada ${w}</span></span></button>`).join('')}</div>
         <div class="hint" style="margin-top:8px">Douze palettes tirées des combinaisons de Sanzo Wada, les six nouvelles en premier. Touche-en une pour l’essayer partout dans l’app, en clair comme en sombre.</div></div>
@@ -2868,6 +3021,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       case 'sendFb': return sendFeedback();
       case 'printGarde': return printGarde();
       case 'importJson': return pickJson();
+      case 'qgo': return quickGo(document.getElementById('qtext')?.value);
+      case 'qmic': return quickMic();
+      case 'insQuote': return insForm(p);
       case 'proposePlace': return proposePlace();
       case 'ocrVax': return pickVignette();
       case 'ocrUse': return ocrUse();
