@@ -437,6 +437,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
 .notifon{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 2px;color:var(--ink-2);font-size:13px}
 .notifon .dot{width:8px;height:8px;border-radius:50%;background:var(--ok,#2E7D4F);display:inline-block}
 .linkbtn{border:0;background:none;padding:0;margin-left:2px;color:var(--ink);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lrad{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:13px;color:var(--ink-2)}
+/* iPhone : un champ de moins de 16 px fait zoomer la page, et elle reste zoomée */
+@media (max-width:820px){input,select,textarea{font-size:16px!important}}
 </style>
 
 <div class="wrap">
@@ -789,7 +792,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   }
   const SPECIES = ['Chien', 'Chat', 'Lapin', 'Cochon d\u2019Inde', 'Hamster', 'Furet', 'Oiseau', 'Tortue', 'Autre NAC (rongeur, reptile\u2026)', 'Autre'];
   const BREEDS = {
-    Chien: ['Croisé / inconnu', 'Affenpinscher', 'Airedale terrier', 'Akita inu', 'American staffordshire terrier', 'Ariégeois', 'Barbet', 'Basset artésien normand', 'Basset hound', 'Beagle', 'Beauceron', 'Bearded collie', 'Bebrige', 'Berger allemand', 'Berger australien', 'Berger belge groenendael', 'Berger belge malinois', 'Berger belge tervueren', 'Berger blanc suisse', 'Berger des Pyrénées', 'Berger des Shetland', 'Berger hollandais', 'Berger picard', 'Bichon frisé', 'Bichon maltais', 'Bobtail', 'Border collie', 'Border terrier', 'Boston terrier', 'Bouledogue américain', 'Bouledogue français', 'Bouvier bernois', 'Bouvier des Flandres', 'Boxer', 'Braque allemand', 'Braque de Weimar', 'Braque hongrois (viszla)', 'Briard', 'Bull terrier', 'Bulldog anglais', 'Bullmastiff', 'Cairn terrier', 'Caniche', 'Cane corso', 'Carlin', 'Cavalier king charles', 'Chien chinois à crête', 'Chien courant', 'Chien de Saint-Hubert', 'Chien-loup tchécoslovaque', 'Chihuahua', 'Chow-chow', 'Clumber spaniel', 'Cocker américain', 'Cocker anglais', 'Colley', 'Coton de Tuléar', 'Dalmatien', 'Dobermann', 'Dogue allemand', 'Dogue argentin', 'Dogue de Bordeaux', 'Épagneul breton', 'Épagneul japonais', 'Épagneul nain continental (papillon)', 'Eurasier', 'Fox terrier', 'Galgo espagnol', 'Golden retriever', 'Greyhound', 'Griffon belge', 'Griffon korthals', 'Husky sibérien', 'Jack russell terrier', 'Labrador retriever', 'Labradoodle', 'Lagotto romagnolo', 'Léonberg', 'Lévrier afghan', 'Lévrier whippet', 'Lhassa apso', 'Malamute d’Alaska', 'Mastiff', 'Montagne des Pyrénées', 'Pékinois', 'Pinscher nain', 'Pitbull (type)', 'Pointer', 'Rottweiler', 'Rough collie', 'Saint-bernard', 'Saluki', 'Samoyède', 'Schipperke', 'Schnauzer géant', 'Schnauzer moyen', 'Schnauzer nain', 'Setter anglais', 'Setter gordon', 'Setter irlandais', 'Shar peï', 'Shiba inu', 'Shih tzu', 'Spitz allemand', 'Spitz japonais', 'Springer spaniel', 'Staffordshire bull terrier', 'Teckel', 'Terre-neuve', 'Terrier écossais', 'Terrier irlandais', 'Tervueren', 'Westie (west highland white terrier)', 'Yorkshire terrier'],
+    Chien: ['Croisé / inconnu', 'Affenpinscher', 'Airedale terrier', 'Akita inu', 'American staffordshire terrier', 'Ariégeois', 'Barbet', 'Basset artésien normand', 'Basset hound', 'Beagle', 'Beauceron', 'Bearded collie', 'Bebrige', 'Berger allemand', 'Berger australien', 'Berger belge groenendael', 'Berger belge malinois', 'Berger belge tervueren', 'Berger blanc suisse', 'Berger des Pyrénées', 'Berger des Shetland', 'Berger hollandais', 'Berger picard', 'Bichon frisé', 'Bichon maltais', 'Bobtail', 'Border collie', 'Border terrier', 'Boston terrier', 'Bouledogue américain', 'Bouledogue français', 'Bouvier bernois', 'Bouvier des Flandres', 'Boxer', 'Braque allemand', 'Braque de Weimar', 'Braque hongrois (viszla)', 'Briard', 'Bull terrier', 'Bulldog anglais', 'Bullmastiff', 'Cairn terrier', 'Caniche', 'Cane corso', 'Carlin', 'Cavalier king charles', 'Chien chinois à crête', 'Chien courant', 'Chien de Saint-Hubert', 'Chien-loup tchécoslovaque', 'Chihuahua', 'Chow-chow', 'Clumber spaniel', 'Cocker américain', 'Cocker anglais', 'Colley', 'Coton de Tuléar', 'Dalmatien', 'Dobermann', 'Dogue allemand', 'Dogue argentin', 'Dogue de Bordeaux', 'Épagneul breton', 'Épagneul japonais', 'Épagneul nain continental (papillon)', 'Eurasier', 'Fox terrier', 'Galgo espagnol', 'Golden retriever', 'Greyhound', 'Griffon belge', 'Griffon korthals', 'Husky sibérien', 'Jack russell terrier', 'Jagdterrier', 'Lakeland terrier', 'Norfolk terrier', 'Parson russell terrier', 'Patterdale terrier (terrier Paterdale)', 'Russell terrier', 'Welsh terrier', 'Bedlington terrier', 'Labrador retriever', 'Labradoodle', 'Lagotto romagnolo', 'Léonberg', 'Lévrier afghan', 'Lévrier whippet', 'Lhassa apso', 'Malamute d’Alaska', 'Mastiff', 'Montagne des Pyrénées', 'Pékinois', 'Pinscher nain', 'Pitbull (type)', 'Pointer', 'Rottweiler', 'Rough collie', 'Saint-bernard', 'Saluki', 'Samoyède', 'Schipperke', 'Schnauzer géant', 'Schnauzer moyen', 'Schnauzer nain', 'Setter anglais', 'Setter gordon', 'Setter irlandais', 'Shar peï', 'Shiba inu', 'Shih tzu', 'Spitz allemand', 'Spitz japonais', 'Springer spaniel', 'Staffordshire bull terrier', 'Teckel', 'Terre-neuve', 'Terrier écossais', 'Terrier irlandais', 'Tervueren', 'Westie (west highland white terrier)', 'Yorkshire terrier'],
     Chat: ['Croisé / européen', 'Abyssin', 'American curl', 'American shorthair', 'Angora turc', 'Balinais', 'Bengal', 'Birman (sacré de Birmanie)', 'Bleu russe', 'Bombay', 'British longhair', 'British shorthair', 'Burmese', 'Chartreux', 'Chat de gouttière', 'Cornish rex', 'Devon rex', 'Exotic shorthair', 'Highland fold', 'Korat', 'Maine coon', 'Manx', 'Mau égyptien', 'Munchkin', 'Nebelung', 'Norvégien', 'Ocicat', 'Oriental', 'Persan', 'Ragdoll', 'Savannah', 'Scottish fold', 'Selkirk rex', 'Siamois', 'Sibérien', 'Singapura', 'Somali', 'Sphynx', 'Tonkinois', 'Turc de Van'],
     Lapin: ['Croisé / inconnu', 'Angora', 'Bélier français', 'Bélier nain', 'Fauve de Bourgogne', 'Géant des Flandres', 'Hermine (polonais)', 'Lapin nain de couleur', 'Lionhead (tête de lion)', 'Papillon français', 'Rex', 'Rex nain', 'Néo-zélandais'],
     Furet: ['Putoisé', 'Albinos', 'Silver', 'Zibeline', 'Panda', 'Champagne'],
@@ -942,6 +945,14 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     { key: 'sterilized', label: 'Stérilisé(e) / castré(e)', type: 'select', options: STERI },
     { key: 'insurance', label: 'Assurance / mutuelle', full: true, ph: 'Compagnie + n° de contrat' },
     { key: 'food', label: 'Alimentation', full: true, ph: 'Croquettes, ration quotidienne…' },
+    { sep: 'Pour la garde (carte de garde)' },
+    { key: 'meals', label: 'Repas par jour', type: 'number' },
+    { key: 'foodQty', label: 'Quantité par repas', ph: 'ex. 80 g de croquettes' },
+    { key: 'walks', label: 'Sorties par jour', type: 'number' },
+    { key: 'behavior', label: 'Comportement à signaler', full: true, ph: 'Réactif aux vélos, aux enfants, aux chats…' },
+    { key: 'getsAlong', label: 'Entente avec les autres animaux', full: true, ph: 'OK avec les chiens, pas avec les chats…' },
+    { key: 'habits', label: 'Habitudes', full: true, ph: 'Dort avec son doudou, ne mange pas seul…' },
+    { sep: 'Santé' },
     { key: 'allergies', label: 'Allergies / intolérances', full: true },
     { key: 'treatments', label: 'Traitements en cours', full: true },
     { key: 'notes', label: 'Notes', type: 'textarea', full: true },
@@ -1345,13 +1356,18 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       p.allergies ? 'Allergies : ' + p.allergies : '',
       p.treatments ? 'Traitements : ' + p.treatments : '',
       p.food ? 'Alimentation : ' + p.food : '',
+      p.meals || p.foodQty ? 'Repas : ' + [p.meals ? p.meals + ' par jour' : '', p.foodQty].filter(Boolean).join(', ') : '',
+      p.walks ? 'Sorties : ' + p.walks + ' par jour' : '',
+      p.behavior ? 'Comportement : ' + p.behavior : '',
+      p.getsAlong ? 'Autres animaux : ' + p.getsAlong : '',
+      p.habits ? 'Habitudes : ' + p.habits : '',
       [v.doctor, v.clinic].filter(Boolean).length ? 'Véto : ' + [v.doctor, v.clinic].filter(Boolean).join(', ') : '',
       v.phone ? 'Tél véto : ' + v.phone : '',
       v.emergencyPhone ? 'Urgences : ' + v.emergencyPhone : '',
       o.name ? 'Propriétaire : ' + o.name : '',
       o.phone ? 'Tél : ' + o.phone : '',
       o.phone2 ? 'Autre tél : ' + o.phone2 : ''
-    ].filter(Boolean).join('\n').slice(0, 900);
+    ].filter(Boolean).join('\n').slice(0, 1400);
   }
   function qrDataUrl(text, size) {
     if (!window.QRious) return null;
@@ -1366,13 +1382,13 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     dform.onsubmit = null;
     if (!dlg.open) dlg.showModal();
   }
-  function showQR(p) {
-    const txt = sitterText(p), url = qrDataUrl(txt, 520);
+  async function showQR(p) {
+    const txt = sitterText(p), url = qrDataUrl(inClaude() ? txt : await gardeUrl(p), 520);
     const missing = !(S.owner && S.owner.phone) ? '<div class="hint">Ajoute ton téléphone pour qu’il figure sur la carte.</div>' : '';
     openPanel('Carte de garde — ' + (p.name || ''),
       `${url ? `<img src="${url}" alt="QR code de la carte de garde" style="width:220px;height:220px;align-self:center;border-radius:12px;background:#fff;padding:8px">`
         : '<div class="hint">QR indisponible pour le moment.</div>'}
-       <div class="hint">Scanné avec l’appareil photo d’un téléphone, ce QR affiche les informations ci-dessous. À laisser au pet-sitter, à la pension ou à coller sur le sac de transport.</div>
+       <div class="hint">Scanné avec l’appareil photo de n’importe quel téléphone, ce QR ouvre une page avec les informations ci-dessous, sans rien envoyer à un serveur. À laisser au pet-sitter, à la pension ou à coller sur le sac de transport.</div>
        <pre class="qrtxt">${esc(txt)}</pre>${missing}`,
       `<button type="button" class="btn" data-act="owner">Mes coordonnées</button>${inClaude() ? '' : '<button type="button" class="btn" data-act="printGarde">Imprimer</button>'}<button type="button" class="btn primary" data-act="pdfGarde">Enregistrer en PDF</button>`);
   }
@@ -1404,20 +1420,22 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     if (!window.jspdf) { toast('Générateur PDF non chargé, recharge la page.'); return null; }
     return new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
   }
-  function pdfGarde(p) {
+  async function pdfGarde(p) {
     const d = pdfDoc(); if (!d) return;
     const v = p.vet || {}, o = S.owner || {};
     { const C = pdfCol(); d.setFillColor(...C.band); d.rect(0, 0, 210, 26, 'F'); d.setTextColor(...C.ink); }
     d.setFont('helvetica', 'bold'); d.setFontSize(18); d.text('Carte de garde — ' + (p.name || ''), 14, 16);
     d.setTextColor(20); d.setFontSize(11);
-    const url = qrDataUrl(sitterText(p), 520);
+    const url = qrDataUrl(inClaude() ? sitterText(p) : await gardeUrl(p), 520);
     if (url) d.addImage(url, 'PNG', 145, 34, 50, 50);
     let y = 40;
     const line = (l, val) => { if (!val) return; d.setFont('helvetica', 'bold'); d.text(l, 14, y); d.setFont('helvetica', 'normal'); d.text(String(val).slice(0, 70), 52, y); y += 7; };
     line('Animal', [p.name, speciesLabel(p), p.breed].filter(Boolean).join(' · '));
     line('Naissance', p.birth ? fmt(p.birth) + ' (' + age(p.birth) + ')' : '');
     line('N° de puce', p.chip); line('Poids', p.weight ? p.weight + ' kg' : '');
-    line('Alimentation', p.food); line('Allergies', p.allergies || 'aucune connue'); line('Traitements', p.treatments || 'aucun');
+    line('Alimentation', p.food); line('Repas', [p.meals ? p.meals + ' par jour' : '', p.foodQty].filter(Boolean).join(' · ')); line('Sorties', p.walks ? p.walks + ' par jour' : '');
+    line('Allergies', p.allergies || 'aucune connue'); line('Traitements', p.treatments || 'aucun');
+    line('Comportement', p.behavior); line('Autres animaux', p.getsAlong); line('Habitudes', p.habits);
     y += 4; d.setDrawColor(200); d.line(14, y, 196, y); y += 8;
     line('Vétérinaire', [v.doctor, v.clinic].filter(Boolean).join(', ')); line('Adresse', v.address); line('Téléphone', v.phone);
     line('Urgences', [v.emergency, v.emergencyPhone].filter(Boolean).join(' · '));
@@ -1611,9 +1629,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     { k: 'dog', n: 'Parcs à chiens', one: 'Parc à chiens', color: '#F58E84',
       q: (a) => `nwr["leisure"="dog_park"](${a});` },
     { k: 'walk', n: 'Balades', one: 'Balade', color: '#7FB7CB',
-      q: (a) => `nwr["leisure"~"^(park|nature_reserve)$"]["name"](${a});nwr["landuse"="forest"]["name"](${a});nwr["dog"~"^(yes|leashed|designated)$"]["highway"~"^(path|footway|track)$"]["name"](${a});` },
+      q: (a) => `nwr["leisure"~"^(park|nature_reserve|garden)$"]["name"](${a});nwr["landuse"="forest"]["name"](${a});nwr["natural"~"^(beach|wood)$"]["name"](${a});nwr["dog"~"^(yes|leashed|designated)$"]["highway"~"^(path|footway|track|pedestrian)$"]["name"](${a});` },
     { k: 'food', n: 'Animaleries', one: 'Animalerie', color: '#E0A33B',
-      q: (a) => `nwr["shop"~"^(pet|agrarian)$"](${a});` },
+      q: (a) => `nwr["shop"~"^(pet|agrarian|garden_centre)$"](${a});` },
     { k: 'vet', n: 'Vétérinaires', one: 'Vétérinaire', color: '#9C8FD0',
       q: (a) => `nwr["amenity"="veterinary"](${a});` }
   ];
@@ -1681,7 +1699,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     if (!navigator.geolocation) { LV.st = 'blocked'; LV.msg = 'Ce navigateur ne donne pas la position.'; return render(); }
     LV.st = 'locating'; render();
     navigator.geolocation.getCurrentPosition(
-      p => { LV.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; LV.label = 'ta position'; liveFetch(); },
+      p => { LV.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; LV.label = 'ta position'; LV.radius = 3000; LV.manual = false; liveFetch(); },
       e => { LV.st = 'blocked'; LV.msg = inClaude() ? 'Dans cette page Claude, la localisation est bloquée par le navigateur.' : e.code === 1 ? 'Tu as refusé la localisation. Tu peux l’autoriser dans les réglages du navigateur, ou chercher une ville.' : 'Position introuvable pour le moment. Réessaie, ou cherche une ville.'; render(); },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
@@ -1689,6 +1707,9 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     q = (q || '').trim(); if (!q) return;
     LV.st = 'loading'; render();
     try {
+      LV.radius = 3000; LV.manual = false;
+      let fr = []; try { fr = await vetCity(q); } catch (e) { }
+      if (fr[0]) { LV.pos = { lat: fr[0].lat, lon: fr[0].lon }; LV.label = fr[0].nom + (fr[0].cps.length ? ' (' + fr[0].cps.join(', ') + ')' : ''); return liveFetch(); }
       const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=fr,be,ch,lu&accept-language=fr&q=' + encodeURIComponent(q));
       const j = await r.json(); if (!j[0]) { LV.st = 'error'; LV.msg = 'Ville introuvable : « ' + q + ' ».'; return render(); }
       LV.pos = { lat: +j[0].lat, lon: +j[0].lon }; LV.label = j[0].name || q; liveFetch();
@@ -1708,14 +1729,18 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     LV.items = (j.elements || []).map(el => {
       const t = el.tags || {}, lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
       if (lat == null) return null;
-      const cat = t.leisure === 'dog_park' ? 'dog' : t.amenity === 'veterinary' ? 'vet' : /^(pet|agrarian)$/.test(t.shop || '') ? 'food' : 'walk';
+      const cat = t.leisure === 'dog_park' ? 'dog' : t.amenity === 'veterinary' ? 'vet' : /^(pet|agrarian|garden_centre)$/.test(t.shop || '') ? 'food' : 'walk';
+      if (cat === 'walk' && t.dog === 'no') return null;   // chiens interdits : on n'affiche pas
       if (cat === 'food' && t.shop === 'agrarian' && !/(pet|animal|aliment)/i.test((t.agrarian || '') + ' ' + (t.name || ''))) return null;
       const name = t.name || (cat === 'dog' ? 'Parc à chiens' : cat === 'food' ? 'Animalerie' : cat === 'vet' ? 'Vétérinaire' : 'Espace vert');
+      const kind = t.shop === 'garden_centre' ? 'Jardinerie (rayon animaux)' : t.natural === 'beach' ? 'Plage' : t.natural === 'wood' || t.landuse === 'forest' ? 'Bois, forêt' : t.leisure === 'nature_reserve' ? 'Espace naturel' : t.leisure === 'park' || t.leisure === 'garden' ? 'Parc' : '';
+      const dogs = /^(yes|designated)$/.test(t.dog || '') ? 'chiens acceptés' : t.dog === 'leashed' ? 'chiens en laisse' : '';
       const key = cat + '|' + name.toLowerCase(); if (cat === 'walk' && seen.has(key)) return null; seen.add(key);
       return { id: el.type + '/' + el.id, cat, name, lat, lon, d: dist(LV.pos, { lat, lon }), oh: t.opening_hours || '',
         addr: [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', '),
-        phone: t.phone || t['contact:phone'] || '', web: t.website || t['contact:website'] || '', fenced: t.barrier === 'fence' || t.fenced === 'yes' };
+        phone: t.phone || t['contact:phone'] || '', web: t.website || t['contact:website'] || '', fenced: t.barrier === 'fence' || t.fenced === 'yes', kind, dogs };
     }).filter(Boolean).sort((x, y) => x.d - y.d);
+    if (LV.items.filter(x => LV.on[x.cat]).length < 6 && LV.radius < 15000 && !LV.manual) { LV.radius = LV.radius < 8000 ? 8000 : 15000; return liveFetch(); }
     LV.st = 'ok'; render();
   }
 
@@ -1755,20 +1780,22 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     const go = `<div class="lgo"><button class="btn primary" data-act="locate">${LV.pos && LV.label === 'ta position' ? 'Actualiser ma position' : 'Me localiser'}</button>
       <form class="lcity" data-form="lcity"><input id="lcityq" placeholder="ou une ville : Lyon, 33000…" aria-label="Chercher autour d’une ville" value="${esc(LV.cityq || '')}"><button class="btn" type="submit">Chercher</button></form></div>`;
     let body = '';
-    if (LV.st === 'idle') body = `<div class="hint">Parcs à chiens, coins de balade, animaleries avec leurs horaires et l’heure de fermeture, dans un rayon de 3 km. Les lieux viennent d’OpenStreetMap, la carte libre et collaborative.</div>`;
+    if (LV.st === 'idle') body = `<div class="hint">Parcs à chiens, parcs et plages où les chiens sont acceptés, balades, animaleries et jardineries avec leurs horaires, autour de toi (le rayon s’élargit tout seul s’il y a peu de lieux). Les lieux viennent d’OpenStreetMap, la carte libre et collaborative.</div>`;
     else if (LV.st === 'locating') body = `<div class="hint">Recherche de ta position…</div>`;
     else if (LV.st === 'loading') body = `<div class="hint">Recherche des lieux autour de ${esc(LV.label || 'toi')}…</div>`;
     else if (LV.st === 'blocked' || LV.st === 'error') body = `<div class="card warnc"><strong>${esc(LV.msg)}</strong>${inClaude() ? `<div style="margin-top:6px">La carte en direct marche dans la version installable de Carnet Patte. En attendant, les tuiles ci-dessous ouvrent la recherche dans Google Maps.</div>` : ''}</div>`;
     else {
       const list = liveShown();
       body = `<div id="lmap" class="lmap" role="region" aria-label="Carte des lieux autour de ${esc(LV.label)}"></div>
-        <div class="hint">${list.length} lieu${list.length > 1 ? 'x' : ''} à moins de ${km(LV.radius)} de ${esc(LV.label)}. Horaires tels que renseignés sur OpenStreetMap : appelle avant de te déplacer si c’est important.</div>
+        <div class="lrad">Rayon : ${[3000, 8000, 15000, 25000].map(r => `<button class="lchip" data-lrad="${r}" aria-pressed="${LV.radius === r}">${r / 1000} km</button>`).join('')}</div>
+        <div class="hint">${list.length} lieu${list.length > 1 ? 'x' : ''} à moins de ${km(LV.radius)} de ${esc(LV.label)}. Horaires tels que renseignés sur OpenStreetMap : appelle avant de te déplacer si c’est important.
+          Un lieu manque ? <a href="https://www.openstreetmap.org/note/new#map=16/${LV.pos.lat.toFixed(4)}/${LV.pos.lon.toFixed(4)}" target="_blank" rel="noopener">Signale-le sur OpenStreetMap</a> (gratuit, sans compte) : il apparaîtra ici une fois ajouté par la communauté.</div>
         ${list.length ? `<div class="card"><div class="list">${list.slice(0, 40).map(x => { const c = LIVE_CATS.find(c => c.k === x.cat), s = ohStatus(x.oh);
           const hours = s ? `<span class="oh ${s.open ? (s.soon ? 'soon' : 'open') : 'shut'}">${esc(s.txt)}</span>` : x.oh ? `<span class="oh raw">${esc(x.oh)}</span>` : (x.cat === 'food' || x.cat === 'vet') ? '<span class="oh raw">Horaires non renseignés</span>' : '';
           return `<div class="row lrow"><span class="lic" style="background:${c.color}"></span><div class="main"><div class="t">${esc(x.name)}</div>
-            <div class="s">${esc([c.one + (x.fenced ? ', clôturé' : ''), km(x.d), x.addr].filter(Boolean).join(' · '))}</div>${hours}</div>
+            <div class="s">${esc([(x.kind || c.one) + (x.fenced ? ', clôturé' : '') + (x.dogs ? ', ' + x.dogs : ''), km(x.d), x.addr].filter(Boolean).join(' · '))}</div>${hours}</div>
             <a class="btn sm" target="_blank" rel="noopener" href="${dirUrl(x)}">Y aller</a></div>`; }).join('')}</div></div>`
-          : `<div class="empty">Rien dans ces catégories à moins de ${km(LV.radius)}.${LV.radius < 10000 ? '<button class="btn" data-act="wider">Chercher jusqu’à 10 km</button>' : ''}</div>`}`;
+          : `<div class="empty">Rien dans ces catégories à moins de ${km(LV.radius)}.${LV.radius < 25000 ? '<button class="btn" data-act="wider">Chercher jusqu’à 25 km</button>' : ''}</div>`}`;
     }
     return `<div class="card live"><div class="sechead"><h3>Autour de moi</h3>${LV.st === 'ok' ? `<span class="hint">${esc(LV.label)}</span>` : ''}</div>${go}<div class="lchips">${chips}</div>${body}</div>`;
   }
@@ -1929,13 +1956,21 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
        <div class="hint">Envoyé avec : la palette choisie et le type d’appareil. Jamais les données de tes animaux.</div>`,
       `<button type="button" class="btn primary" data-act="sendFb">Envoyer</button>`);
   }
+  let fbBusy = false;
   async function sendFeedback() {
+    // un seul envoi à la fois : sur iPhone, l'attente du script laissait le temps de toucher « Envoyer » plusieurs fois
+    if (fbBusy) return;
     const text = ($('#fbText')?.value || '').trim(); if (!text) return toast('Écris quelques mots d’abord.');
+    const last = lsGet(LS + '-fblast'); if (last && last.t === text && Date.now() - last.at < 10 * 60e3) return feedbackPanel(true);
+    fbBusy = true; const btn = document.querySelector('[data-act=sendFb]'); if (btn) { btn.disabled = true; btn.textContent = 'Envoi…'; }
+    try { await sendFeedback2(text); } finally { fbBusy = false; if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Envoyer'; } }
+  }
+  async function sendFeedback2(text) {
     const body = { action: 'retour', sujet: $('#fbTopic')?.value || '', texte: text.slice(0, 4000), prenom: ($('#fbWho')?.value || '').slice(0, 60),
       palette: curPal(), appareil: (/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone/iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Ordinateur') + (matchMedia('(display-mode: standalone)').matches ? ', installée' : '') };
     let ok = false;
     if (RAPPELS_URL && !inClaude()) { try { ok = (await post(body)).ok === true; } catch (e) {} }
-    if (ok) return feedbackPanel(true);
+    if (ok) { lsSet(LS + '-fblast', { t: text, at: Date.now() }); return feedbackPanel(true); }
     const txt = `Avis Carnet Patte (${body.sujet})\n${body.texte}${body.prenom ? '\n— ' + body.prenom : ''}`;
     openPanel('Envoi impossible d’ici', `<div class="hint">Copie ton message et envoie-le à la personne qui t’a invité au test.</div><pre class="qrtxt">${esc(txt)}</pre>`,
       `<button type="button" class="btn primary" data-copy="${esc(txt)}">Copier</button>`);
@@ -2056,12 +2091,15 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   const capWords = s => String(s || '').toLowerCase().replace(/(^|[\s'’-])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase())
     .replace(/(?!^)\b(De|Du|Des|La|Le|Les|En|Sur|Sous|Aux|Au|Et|L|D)\b(?=[\s'’-])/g, w => w.toLowerCase());
   async function vetCity(q) {
-    const r = await fetch('https://geo.api.gouv.fr/communes?nom=' + encodeURIComponent(q) + '&fields=nom,code,codesPostaux,centre&boost=population&limit=5');
+    q = String(q || '').trim();
+    const cp = (q.match(/\b(\d{5})\b/) || [])[1], nom = q.replace(/\(?\b\d{5}\b\)?/g, '').trim();
+    const u = cp && !nom ? 'codePostal=' + cp : 'nom=' + encodeURIComponent(nom || q) + (cp ? '&codePostal=' + cp : '');
+    const r = await fetch('https://geo.api.gouv.fr/communes?' + u + '&fields=nom,code,codesPostaux,centre&boost=population&limit=6');
     if (!r.ok) throw new Error('geo');
-    return (await r.json()).map(c => ({ nom: c.nom, code: c.code, cp: (c.codesPostaux || [])[0] || '', lat: c.centre.coordinates[1], lon: c.centre.coordinates[0] }));
+    return (await r.json()).filter(c => c.centre).map(c => ({ nom: c.nom, code: c.code, cp: cp && (c.codesPostaux || []).includes(cp) ? cp : (c.codesPostaux || [])[0] || '', cps: c.codesPostaux || [], lat: c.centre.coordinates[1], lon: c.centre.coordinates[0] }));
   }
   async function vetOsm(c) {
-    const q = `[out:json][timeout:20];nwr["amenity"="veterinary"](around:6000,${c.lat.toFixed(3)},${c.lon.toFixed(3)});out center tags 80;`;
+    const q = `[out:json][timeout:20];nwr["amenity"="veterinary"](around:10000,${c.lat.toFixed(3)},${c.lon.toFixed(3)});out center tags 80;`;
     for (const u of OVERPASS) {
       try { const r = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q) }); if (!r.ok) continue;
         return (await r.json()).elements.filter(e => e.tags && e.tags.name).map(e => { const t = e.tags, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
@@ -2072,29 +2110,38 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     }
     return [];
   }
+  // annuaire officiel des entreprises : tous les établissements vétérinaires ouverts à moins de 10 km (toutes les pages, pas seulement la première)
   async function vetSirene(c) {
+    const byAddr = new Map();
+    const STREET = /\b\d+(?:\s?(?:B|BIS|TER|[A-D]))?\s+(?:RUE|AV|AVENUE|BD|BOULEVARD|PL|PLACE|ROUTE|RTE|CHEMIN|CHE|ALLEE|ALL|IMPASSE|IMP|QUAI|COURS|CRS|SQUARE|RESIDENCE|RES|VOIE|SENTE|PASSAGE|MONTEE|STRADA|LOTISSEMENT|LOT|ZONE|ZA|ZI|LD|LIEU)\b/gi;
     try {
-      const r = await fetch('https://recherche-entreprises.api.gouv.fr/search?activite_principale=75.00Z&code_commune=' + c.code + '&etat_administratif=A&per_page=25');
-      if (!r.ok) return [];
-      const byAddr = new Map();
-      for (const e of (await r.json()).results || []) {
-        const person = e.nature_juridique === '1000';
-        for (const m of [e.siege, ...(e.matching_etablissements || [])].filter(Boolean)) {
-          if (m.commune !== c.code || (m.etat_administratif && m.etat_administratif !== 'A')) continue;
-          const raw = String(m.adresse || ''), st = [...raw.matchAll(/\b\d+(?:\s?(?:B|BIS|TER|[A-D]))?\s+(?:RUE|AV|AVENUE|BD|BOULEVARD|PL|PLACE|ROUTE|RTE|CHEMIN|CHE|ALLEE|ALL|IMPASSE|IMP|QUAI|COURS|SQUARE|RESIDENCE|RES|VOIE|SENTE|PASSAGE|CRS)\b/gi)].pop();
-          const addr = st ? raw.slice(st.index) : raw.replace(/^[^\d]*(?=\d)/, '');
-          const k = normTxt(addr); if (!k) continue;
-          const g = byAddr.get(k) || { address: capWords(addr), names: [], doctors: [] };
-          const ens = (m.liste_enseignes || [])[0];
-          if (ens) g.names.unshift(capWords(ens)); else if (!person && e.nom_complet) g.names.push(capWords(e.nom_complet));
-          if (person && e.nom_complet) g.doctors.push('Dr ' + capWords(e.nom_complet.replace(/\s*\(.*\)/, '')));
-          byAddr.set(k, g);
+      for (let page = 1; page <= 4; page++) {
+        const r = await fetch(`https://recherche-entreprises.api.gouv.fr/near_point?lat=${c.lat.toFixed(4)}&long=${c.lon.toFixed(4)}&radius=10&activite_principale=75.00Z&per_page=25&page=${page}`);
+        if (!r.ok) break;
+        const j = await r.json();
+        for (const e of j.results || []) {
+          const person = e.nature_juridique === '1000';
+          for (const m of e.matching_etablissements || []) {
+            if (m.etat_administratif && m.etat_administratif !== 'A') continue;
+            const raw = String(m.adresse || ''), st = [...raw.matchAll(STREET)].pop();
+            const addr = st ? raw.slice(st.index) : raw, pre = st ? raw.slice(0, st.index).trim() : '';
+            const k = normTxt(addr); if (!k) continue;
+            const g = byAddr.get(k) || { address: capWords(addr), names: [], doctors: [], lat: +m.latitude, lon: +m.longitude };
+            const ens = (m.liste_enseignes || [])[0] || m.nom_commercial;
+            if (ens) g.names.unshift(capWords(ens));
+            if (/clinique|cabinet|veterinaire|vétérinaire/i.test(pre)) g.names.push(capWords(pre));
+            if (!person && e.nom_complet) g.names.push(capWords(e.nom_complet.replace(/\s*\(.*\)$/, '')));
+            if (person && e.nom_complet) g.doctors.push('Dr ' + capWords(e.nom_complet.replace(/\s*\(.*\)/, '')));
+            byAddr.set(k, g);
+          }
         }
+        if (page >= (j.total_pages || 1)) break;
       }
-      for (const g of byAddr.values()) g.names = g.names.filter(n => !g.doctors.some(d => normTxt(d).endsWith(normTxt(n))));
-      return [...byAddr.values()].map(g => ({ aka: [...new Set(g.names.slice(1))].filter(n => n !== g.names[0]), name: g.names[0] || (g.doctors.length === 1 ? 'Cabinet vétérinaire ' + g.doctors[0] : 'Cabinet vétérinaire'),
-        address: g.address, doctors: [...new Set(g.doctors)], phone: '', website: '', email: '', hours: '', d: 5, src: 'sirene' }));
-    } catch (e) { return []; }
+    } catch (e) { }
+    for (const g of byAddr.values()) g.names = [...new Set(g.names.filter(n => n && !/^(groupement|syndicat|ordre)/i.test(n) && !g.doctors.some(d => normTxt(d).endsWith(normTxt(n)))))];
+    return [...byAddr.values()].filter(g => !/groupement de defense sanitaire/i.test(normTxt(g.names.join(' ')))).map(g => ({ aka: g.names.slice(1), name: g.names[0] || (g.doctors.length === 1 ? 'Cabinet vétérinaire ' + g.doctors[0] : 'Cabinet vétérinaire'),
+      address: g.address, doctors: [...new Set(g.doctors)], phone: '', website: '', email: '', hours: '', src: 'sirene',
+      d: Number.isFinite(g.lat) && g.lat ? Math.hypot((g.lat - c.lat) * 111, (g.lon - c.lon) * 111 * Math.cos(c.lat * Math.PI / 180)) : 9 }));
   }
   async function vetLoad(c) {
     const seq = VS.seq = (VS.seq || 0) + 1; VS.busy = true; vetPaint();
@@ -2108,7 +2155,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       if (twin && !nameOk) { x.phone = ''; return true; }
       if (twin) { twin.aka = [...new Set([...(twin.aka || []), x.name, ...(x.aka || [])])].filter(n => n !== twin.name); twin.doctors = x.doctors; return false; }
       const n = normTxt(x.name); return !seen.some(s => s && (s.includes(n) || n.includes(s))) && (seen.push(n), true); });
-    VS.list = [...a.sort((x, y) => x.d - y.d), ...extra]; VS.busy = false; vetPaint();
+    VS.list = [...a, ...extra].sort((x, y) => x.d - y.d); VS.busy = false; vetPaint();
   }
   function vetPaint(force) {
     const box = document.getElementById('vsugg'); if (!box || !dform) return;
@@ -2120,8 +2167,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     if (!VS.list.length) { box.innerHTML = '<div class="hint">Aucun cabinet trouvé à ' + esc(VS.city.nom) + ' : remplis à la main.</div>'; return; }
     const shown = x => { const al = [x.name, ...(x.aka || [])]; return al.find(n => words.length && words.every(w => normTxt(n).includes(w))) || x.name; };
     const others = x => [x.name, ...(x.aka || [])].filter(n => n !== shown(x));
-    box.innerHTML = (hits.length ? hits.map(x => `<button type="button" class="vs" data-vs="${VS.list.indexOf(x)}" data-nm="${esc(shown(x))}"><strong>${esc(shown(x))}</strong>${others(x).length ? `<span>aussi : ${esc(others(x).join(', '))}</span>` : ''}<span>${esc(x.address || VS.city.nom)}${x.phone ? ' · ' + esc(x.phone) : ''}${x.doctors && x.doctors.length ? ' · ' + esc(x.doctors.slice(0, 3).join(', ')) : ''}</span></button>`).join('')
-      : '<div class="hint">Pas de cabinet qui correspond, tu peux continuer à la main.</div>') + `<div class="hint">${VS.list.length} cabinet${VS.list.length > 1 ? 's' : ''} autour de ${esc(VS.city.nom)} · données OpenStreetMap et annuaire des entreprises</div>`;
+    box.innerHTML = (hits.length ? hits.map(x => `<button type="button" class="vs" data-vs="${VS.list.indexOf(x)}" data-nm="${esc(shown(x))}"><strong>${esc(shown(x))}</strong>${others(x).length ? `<span>aussi : ${esc(others(x).join(', '))}</span>` : ''}<span>${esc(x.address || VS.city.nom)}${x.d < 9 ? ' · ' + km(Math.round(x.d * 1000)) : ''}${x.phone ? ' · ' + esc(x.phone) : ''}${x.doctors && x.doctors.length ? ' · ' + esc(x.doctors.slice(0, 3).join(', ')) : ''}</span></button>`).join('')
+      : '<div class="hint">Pas de cabinet qui correspond, tu peux continuer à la main.</div>') + `<div class="hint">${VS.list.length} cabinet${VS.list.length > 1 ? 's' : ''} à moins de 10 km de ${esc(VS.city.nom)} · données OpenStreetMap et annuaire officiel des entreprises : vérifie le téléphone et l’adresse avant d’enregistrer.</div>`;
   }
   function wireVet() {
     const e = dform.elements; if (!e.city) return;
@@ -2132,10 +2179,11 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     const pickCity = async () => {
       const v = e.city.value.trim(); if (v.length < 2) { VS.city = null; VS.list = []; return vetPaint(); }
       if (VS.city && normTxt(VS.city.nom) === normTxt(v.replace(/\s*\(\d+\)\s*$/, ''))) return;
-      try { const cs = await vetCity(v.replace(/\s*\(\d+\)\s*$/, ''));
-        cbox.innerHTML = cs.length > 1 || (cs[0] && normTxt(cs[0].nom) !== normTxt(v)) ? cs.map((c, i) => `<button type="button" class="vs" data-city="${i}"><strong>${esc(c.nom)}</strong><span>${esc(c.cp)}</span></button>`).join('') : '';
+      try { const cs = await vetCity(v);
+        cbox.innerHTML = cs.length > 1 || (cs[0] && normTxt(cs[0].nom) !== normTxt(v)) ? cs.map((c, i) => `<button type="button" class="vs" data-city="${i}"><strong>${esc(c.nom)}</strong><span>${esc(c.cps.join(', '))}</span></button>`).join('') : '';
         cbox.onclick = ev => { const b = ev.target.closest('[data-city]'); if (!b) return; const c = cs[+b.dataset.city]; e.city.value = c.nom; cbox.innerHTML = ''; VS.city = c; vetLoad(c); e.clinic.focus(); };
-        const exact = cs.find(c => normTxt(c.nom) === normTxt(v.replace(/\s*\(\d+\)\s*$/, ''))) || (/\(\d{5}\)$/.test(v) ? cs[0] : null);
+        const vn = normTxt(v.replace(/\(?\b\d{5}\b\)?/g, ''));
+        const exact = cs.find(c => vn && normTxt(c.nom) === vn) || (/\b\d{5}\b/.test(v) && cs.length === 1 ? cs[0] : null);
         if (exact) { cbox.innerHTML = ''; VS.city = exact; vetLoad(exact); }
       } catch (err) { box.innerHTML = '<div class="hint">' + (inClaude() ? 'Suggestions indisponibles dans cette page Claude : ouvre l’app installée.' : 'Pas de réseau : remplis à la main.') + '</div>'; }
     };
@@ -2254,6 +2302,27 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
   }
 
   document.addEventListener('click', e => { const b = e.target.closest('[data-ocrdate]'); if (!b || !ocrState) return; ocrState.fields.date = { v: b.dataset.ocrdate, ok: true }; ocrState.dates = []; ocrState.notes = ocrState.notes.filter(n => !/Plusieurs dates/.test(n)); ocrPanel(); });
+
+  document.addEventListener('click', e => { const b = e.target.closest('[data-lrad]'); if (!b || !LV.pos) return; LV.radius = +b.dataset.lrad; LV.manual = true; liveFetch(); });
+
+  // ---------- carte de garde : le QR ouvre une page lisible sur n'importe quel téléphone ----------
+  // Les infos voyagent dans l'adresse après « # » : elles ne sont jamais envoyées au serveur qui héberge la page.
+  const b64url = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  function gardeData(p) {
+    const v = p.vet || {}, o = S.owner || {}, c = (x, n = 160) => x ? String(x).trim().slice(0, n) : undefined;
+    const d = { n: c(p.name, 40), e: c([speciesLabel(p), p.breed].filter(Boolean).join(' · '), 80), b: p.birth || undefined, c: c(p.chip, 20), w: p.weight ? String(p.weight) : undefined,
+      a: c(p.allergies), t: c(p.treatments), f: c(p.food), m: c(p.meals, 10), q: c(p.foodQty, 60), s: c(p.walks, 10), k: c(p.behavior), g: c(p.getsAlong), h: c(p.habits),
+      v: c([v.doctor, v.clinic].filter(Boolean).join(', '), 80), vp: c(v.phone, 25), va: c(v.address, 100), u: c([v.emergency, v.emergencyPhone].filter(Boolean).join(' · '), 80),
+      o: c(o.name, 50), op: c(o.phone, 25), o2: c(o.phone2, 25) };
+    Object.keys(d).forEach(k => d[k] === undefined && delete d[k]);
+    return d;
+  }
+  async function gardeUrl(p) {
+    const json = new TextEncoder().encode(JSON.stringify(gardeData(p)));
+    let frag = 'u' + b64url(json);
+    try { if (window.CompressionStream) { const z = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); frag = 'z' + b64url(z); } } catch (e) { }
+    return new URL('garde.html', location.href.split('#')[0]).href + '#' + frag;
+  }
 
   // ---------- listes de suggestions maison (remplacent les listes du navigateur) ----------
   // Les listes natives (datalist) s'ouvrent toutes seules au focus et restent figées par-dessus la page quand on fait défiler.
@@ -2691,7 +2760,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       case 'agenda': return agendaPanel();
       case 'welcome': return welcome();
       case 'locate': return liveLocate();
-      case 'wider': LV.radius = 10000; return liveFetch();
+      case 'wider': LV.radius = 25000; LV.manual = true; return liveFetch();
       case 'notifs': return enableNotifs();
       case 'stopPush': return stopPush();
       case 'rappelsPanel': return rappelsPanel();

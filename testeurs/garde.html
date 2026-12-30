@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Carte de garde · Carnet Patte</title>
+<style>
+  :root{--bg:#FFF6E3;--card:#FFFDF7;--ink:#2B2118;--ink2:#6B5A4A;--line:#EBDCC3;--acc:#B5562E}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  header{background:var(--acc);color:#FFF6E3;padding:20px 18px 18px}header small{opacity:.85;font-size:13px}header h1{margin:4px 0 0;font-size:26px}
+  main{max-width:560px;margin:0 auto;padding:14px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin-bottom:12px}
+  section h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:10px 0 4px}
+  .row{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+  .k{flex:0 0 38%;color:var(--ink2);font-size:14px}.v{flex:1;white-space:pre-wrap;word-break:break-word}
+  a.tel{display:inline-block;margin-top:2px;padding:6px 12px;border-radius:999px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}
+  .warn{background:#FCE9E2;border-color:#F1C3B1}
+  footer{color:var(--ink2);font-size:12px;text-align:center;padding:4px 14px 24px}
+</style></head>
+<body>
+<header><small>Carte de garde · Carnet Patte</small><h1 id="t">…</h1><div id="sub"></div></header>
+<main id="m"><section><div class="row"><div class="v">Lecture de la carte…</div></div></section></main>
+<footer>Ces informations sont contenues dans le QR code lui-même : elles ne sont stockées sur aucun serveur.</footer>
+<script>
+(async () => {
+  const m = document.getElementById('m'), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const unb64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  let d;
+  try {
+    const f = decodeURIComponent(location.hash.slice(1)), raw = unb64(f.slice(1));
+    const bytes = f[0] === 'z' ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : raw;
+    d = JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) { m.innerHTML = '<section><div class="row"><div class="v">Cette carte de garde est illisible. Demande au propriétaire de te renvoyer le QR code.</div></div></section>'; document.getElementById('t').textContent = 'Carte de garde'; return; }
+  const fmt = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : s;
+  const tel = s => '<br><a class="tel" href="tel:' + esc(String(s).replace(/[^\d+]/g, '')) + '">Appeler</a>';
+  const row = (k, v, phone) => v ? `<div class="row"><div class="k">${esc(k)}</div><div class="v">${esc(v)}${phone ? tel(phone) : ''}</div></div>` : '';
+  const sec = (h, rows, cls) => rows.join('') ? `<section class="${cls || ''}"><h2>${esc(h)}</h2>${rows.join('')}</section>` : '';
+  document.title = 'Carte de garde · ' + (d.n || '');
+  document.getElementById('t').textContent = d.n || 'Mon animal';
+  document.getElementById('sub').textContent = [d.e, d.b ? 'né(e) le ' + fmt(d.b) : ''].filter(Boolean).join(' · ');
+  m.innerHTML =
+    sec('À savoir absolument', [row('Allergies', d.a), row('Traitements', d.t), row('Comportement', d.k)], 'warn') +
+    sec('Au quotidien', [row('Alimentation', d.f), row('Repas', [d.m ? d.m + ' par jour' : '', d.q].filter(Boolean).join(' · ')), row('Sorties', d.s ? d.s + ' par jour' : ''), row('Autres animaux', d.g), row('Habitudes', d.h)]) +
+    sec('Propriétaire', [row('Nom', d.o), row('Téléphone', d.op, d.op), row('Autre contact', d.o2, d.o2)]) +
+    sec('Vétérinaire', [row('Cabinet', d.v), row('Adresse', d.va), row('Téléphone', d.vp, d.vp), row('Urgences', d.u)]) +
+    sec('Identification', [row('N° de puce', d.c), row('Poids', d.w ? d.w + ' kg' : '')]) +
+    (d.c ? '<section><div class="row"><div class="v">Perdu ou trouvé ? Déclare-le sur <a href="https://www.filalapat.fr" target="_blank" rel="noopener">filalapat.fr</a> avec le numéro de puce.</div></div></section>' : '');
+})();
+</script>
+</body></html>
