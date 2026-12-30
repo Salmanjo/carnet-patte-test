@@ -102,9 +102,14 @@ function lieu_(q) {
   const pos = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const sh = ongletLieux_(); if (sh.getLastRow() > 3000) return { ok: false, erreur: 'complet' };
+    const sh = ongletLieux_();
+    // première ligne vide (les cases à cocher remplissent la colonne J, appendRow irait tout en bas)
+    const noms2 = sh.getRange(2, 2, Math.max(1, sh.getMaxRows() - 1), 1).getValues();
+    let ligne = noms2.findIndex(r => !String(r[0]).trim()); ligne = ligne < 0 ? noms2.length + 2 : ligne + 2;
+    if (ligne > 3000) return { ok: false, erreur: 'complet' };
     const noms = { dog: 'parc à chiens', walk: 'balade', food: 'animalerie', vet: 'vétérinaire' };
-    sh.appendRow([new Date(), nom, noms[type], t(q.adresse), t(q.horaires), pos ? lat : '', pos ? lon : '', t(q.prenom).slice(0, 60), t(q.note), false]);
+    sh.getRange(ligne, 1, 1, 10).setValues([[new Date(), nom, noms[type], t(q.adresse), t(q.horaires), pos ? lat : '', pos ? lon : '', t(q.prenom).slice(0, 60), t(q.note), false]]);
+    sh.getRange(ligne, 10).insertCheckboxes();
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
