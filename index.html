@@ -1740,6 +1740,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
         addr: [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', '),
         phone: t.phone || t['contact:phone'] || '', web: t.website || t['contact:website'] || '', fenced: t.barrier === 'fence' || t.fenced === 'yes', kind, dogs };
     }).filter(Boolean).sort((x, y) => x.d - y.d);
+    try { LV.items = [...LV.items, ...await liveExtras()].sort((x, y) => x.d - y.d); } catch (e) { }
     if (LV.items.filter(x => LV.on[x.cat]).length < 6 && LV.radius < 15000 && !LV.manual) { LV.radius = LV.radius < 8000 ? 8000 : 15000; return liveFetch(); }
     LV.st = 'ok'; render();
   }
@@ -1789,7 +1790,8 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       body = `<div id="lmap" class="lmap" role="region" aria-label="Carte des lieux autour de ${esc(LV.label)}"></div>
         <div class="lrad">Rayon : ${[3000, 8000, 15000, 25000].map(r => `<button class="lchip" data-lrad="${r}" aria-pressed="${LV.radius === r}">${r / 1000} km</button>`).join('')}</div>
         <div class="hint">${list.length} lieu${list.length > 1 ? 'x' : ''} à moins de ${km(LV.radius)} de ${esc(LV.label)}. Horaires tels que renseignés sur OpenStreetMap : appelle avant de te déplacer si c’est important.
-          Un lieu manque ? <a href="https://www.openstreetmap.org/note/new#map=16/${LV.pos.lat.toFixed(4)}/${LV.pos.lon.toFixed(4)}" target="_blank" rel="noopener">Signale-le sur OpenStreetMap</a> (gratuit, sans compte) : il apparaîtra ici une fois ajouté par la communauté.</div>
+          Sources : OpenStreetMap, annuaire officiel des entreprises et lieux ajoutés par les utilisateurs.</div>
+        <div class="actions" style="margin:6px 0"><button class="btn sm primary" data-act="proposePlace">Proposer un lieu qui manque</button><a class="btn sm ghost" href="https://www.openstreetmap.org/note/new#map=16/${LV.pos.lat.toFixed(4)}/${LV.pos.lon.toFixed(4)}" target="_blank" rel="noopener">Le signaler sur OpenStreetMap</a></div>
         ${list.length ? `<div class="card"><div class="list">${list.slice(0, 40).map(x => { const c = LIVE_CATS.find(c => c.k === x.cat), s = ohStatus(x.oh);
           const hours = s ? `<span class="oh ${s.open ? (s.soon ? 'soon' : 'open') : 'shut'}">${esc(s.txt)}</span>` : x.oh ? `<span class="oh raw">${esc(x.oh)}</span>` : (x.cat === 'food' || x.cat === 'vet') ? '<span class="oh raw">Horaires non renseignés</span>' : '';
           return `<div class="row lrow"><span class="lic" style="background:${c.color}"></span><div class="main"><div class="t">${esc(x.name)}</div>
@@ -2324,6 +2326,68 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
     return new URL('garde.html', location.href.split('#')[0]).href + '#' + frag;
   }
 
+  // ---------- lieux de la communauté (validés par Sofiane) + animaleries de l'annuaire officiel ----------
+  const CP_KEY = 'cp-lieux-cache';
+  async function communityPlaces() {
+    const c = lsGet(CP_KEY); if (c && Date.now() - c.at < 30 * 60e3) return c.list;
+    if (!RAPPELS_URL || inClaude()) return [];
+    try { const r = await fetch(RAPPELS_URL + '?lieux=1', { cache: 'no-store' }); const j = await r.json();
+      const list = Array.isArray(j.lieux) ? j.lieux.filter(x => x && Number.isFinite(+x.lat) && Number.isFinite(+x.lon) && ['dog', 'walk', 'food', 'vet'].includes(x.t)) : [];
+      lsSet(CP_KEY, { at: Date.now(), list }); return list; } catch (e) { return c ? c.list : []; }
+  }
+  const PET_SHOP = /anim|pet|zoo|aliment|croquet|aquari|oiseau|canin|chien|chat|equi|élevage|elevage|animalis|jardiland|truffaut|botanic|tom ?& ?co|medor|médor|gamm vert|point vert|delbard|jardinerie/i;
+  async function sirenePetShops(pos, radius) {
+    const out = [];
+    try {
+      for (let page = 1; page <= 3; page++) {
+        const r = await fetch(`https://recherche-entreprises.api.gouv.fr/near_point?lat=${pos.lat.toFixed(3)}&long=${pos.lon.toFixed(3)}&radius=${Math.min(50, Math.max(1, Math.round(radius / 1000)))}&activite_principale=47.76Z&per_page=25&page=${page}`);
+        if (!r.ok) break; const j = await r.json();
+        for (const e of j.results || []) for (const m of e.matching_etablissements || []) {
+          if (m.etat_administratif && m.etat_administratif !== 'A') continue;
+          const name = capWords((m.liste_enseignes || [])[0] || m.nom_commercial || e.nom_complet || '');
+          if (!name || !PET_SHOP.test(name + ' ' + (e.nom_complet || '')) || /fleur|florist/i.test(name)) continue;
+          const lat = +m.latitude, lon = +m.longitude; if (!lat || !lon) continue;
+          out.push({ id: 'siret/' + m.siret, cat: 'food', name, lat, lon, d: dist(pos, { lat, lon }), oh: '', addr: capWords(m.adresse || ''), phone: '', web: '', kind: 'Animalerie (annuaire officiel)', dogs: '' });
+        }
+        if (page >= (j.total_pages || 1)) break;
+      }
+    } catch (e) { }
+    return out;
+  }
+  async function liveExtras() {
+    const [cp, shops] = await Promise.all([communityPlaces(), LV.on.food ? sirenePetShops(LV.pos, LV.radius) : []]);
+    const near = (a, b) => dist(a, b) < 120;
+    const add = [];
+    for (const x of cp) { const it = { id: 'cp/' + x.n, cat: x.t, name: x.n, lat: +x.lat, lon: +x.lon, d: dist(LV.pos, { lat: +x.lat, lon: +x.lon }), oh: x.h || '', addr: x.a || '', phone: '', web: '', kind: 'Ajouté par la communauté', dogs: '', cp: true };
+      if (it.d <= LV.radius && !LV.items.some(o => o.cat === it.cat && near(o, it))) add.push(it); }
+    for (const x of shops) if (x.d <= LV.radius && !LV.items.some(o => o.cat === 'food' && (near(o, x) || normTxt(o.name) === normTxt(x.name) && dist(o, x) < 500)) && !add.some(o => near(o, x))) add.push(x);
+    return add;
+  }
+  function proposePlace() {
+    const here = LV.pos && LV.label === 'ta position';
+    openForm({ title: 'Proposer un lieu', values: { where: here ? 'Là où je suis' : 'Par son adresse', type: 'Balade ou parc où les chiens sont acceptés' }, fields: [
+      { key: 'nom', label: 'Nom du lieu', req: true, full: true, ph: 'ex. Parc du Casone, plage de Ricanto…' },
+      { key: 'type', label: 'Type', type: 'select', full: true, options: ['Parc à chiens', 'Balade ou parc où les chiens sont acceptés', 'Animalerie', 'Vétérinaire'] },
+      { key: 'where', label: 'Où', type: 'select', full: true, options: here ? ['Là où je suis', 'Par son adresse'] : ['Par son adresse'] },
+      { key: 'adresse', label: 'Adresse ou repère', full: true, ph: 'ex. avenue de Paris, Ajaccio (pas ton adresse personnelle)' },
+      { key: 'horaires', label: 'Horaires (si tu les connais)', full: true, ph: 'ex. tous les jours 8h–20h' },
+      { key: 'note', label: 'Un mot pour aider', full: true, ph: 'Clôturé, ombragé, point d’eau…' },
+      { key: 'prenom', label: 'Ton prénom (facultatif)', ph: 'Il n’est pas affiché dans l’app' }
+    ], onSave: async o => {
+      const type = { 'Parc à chiens': 'dog', 'Animalerie': 'food', 'Vétérinaire': 'vet' }[o.type] || 'walk';
+      const useHere = o.where === 'Là où je suis' && here;
+      if (!useHere && !String(o.adresse || '').trim()) return toast('Indique une adresse ou un repère.');
+      const body = { action: 'lieu', nom: o.nom, type, adresse: o.adresse, horaires: o.horaires, note: o.note, prenom: o.prenom, ...(useHere ? { lat: +LV.pos.lat.toFixed(5), lon: +LV.pos.lon.toFixed(5) } : {}) };
+      let ok = false; try { ok = (await postChecked(body)).ok === true; } catch (e) { }
+      if (ok) return toast('Merci ! Le lieu sera visible après vérification.');
+      const txt = `Lieu proposé : ${o.nom} (${o.type})\n${o.adresse || (useHere ? 'Position : ' + body.lat + ', ' + body.lon : '')}${o.horaires ? '\nHoraires : ' + o.horaires : ''}${o.note ? '\n' + o.note : ''}`;
+      openPanel('Envoi impossible pour le moment', `<div class="hint">Copie ce message et envoie-le à la personne qui t’a invité au test.</div><pre class="qrtxt">${esc(txt)}</pre>`, `<button type="button" class="btn primary" data-copy="${esc(txt)}">Copier</button>`);
+    } });
+    const h = document.createElement('div'); h.className = 'hint'; h.style.gridColumn = '1/-1';
+    h.textContent = 'Le lieu sera visible par tous les utilisateurs une fois vérifié. N’indique jamais ton adresse personnelle ni celle de quelqu’un.';
+    dform.querySelector('.db')?.prepend(h);
+  }
+
   // ---------- listes de suggestions maison (remplacent les listes du navigateur) ----------
   // Les listes natives (datalist) s'ouvrent toutes seules au focus et restent figées par-dessus la page quand on fait défiler.
   // Ici : la liste s'affiche sous le champ, dans la page, seulement quand on tape ; elle se ferme au choix, avec Échap ou en quittant le champ.
@@ -2768,6 +2832,7 @@ h3,.vig .name,.actu .atitle,.urgopt strong,.urg h4,.bday h3{font-family:var(--bo
       case 'sendFb': return sendFeedback();
       case 'printGarde': return printGarde();
       case 'importJson': return pickJson();
+      case 'proposePlace': return proposePlace();
       case 'ocrVax': return pickVignette();
       case 'ocrUse': return ocrUse();
       case 'doImport': return doImport();

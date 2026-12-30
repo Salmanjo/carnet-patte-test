@@ -7,6 +7,8 @@
  * Chaque jour vers 10 h (heure de Paris), s'il y a une date à J-30, J-7, J ou J+7,
  * il envoie une notification vide : c'est le téléphone qui écrit le texte avec ses propres données.
  *
+ * Lieux : les propositions des testeurs arrivent dans l'onglet « Lieux » ; coche « validé » pour les afficher dans l'app.
+ *
  * Installation : voir le guide. En résumé : coller ce fichier, lancer installer() une fois,
  * déployer en « Application Web » (accès : Tout le monde), donner l'URL obtenue.
  */
@@ -23,7 +25,7 @@ function installer() {
     const k = p256NouvelleCle_();
     p.setProperties({ VAPID_PRIVEE: k.privee, VAPID_PUBLIQUE: k.publique });
   }
-  feuille_();
+  feuille_(); ongletLieux_();
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'envoyerRappels') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('envoyerRappels').timeBased().everyDays(1).atHour(10).inTimezone('Europe/Paris').create();
   Logger.log('Prêt. Clé publique : ' + p.getProperty('VAPID_PUBLIQUE'));
@@ -39,12 +41,16 @@ function feuille_() {
 }
 
 /* ---------- échanges avec l'app ---------- */
-function doGet() { return json_({ cle: PropertiesService.getScriptProperties().getProperty('VAPID_PUBLIQUE') }); }
+function doGet(e) {
+  if (e && e.parameter && e.parameter.lieux) return json_({ lieux: lieuxValides_() });
+  return json_({ cle: PropertiesService.getScriptProperties().getProperty('VAPID_PUBLIQUE') });
+}
 
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents || '{}');
     if (q.action === 'retour') return json_(retour_(q));
+    if (q.action === 'lieu') return json_(lieu_(q));
     const ep = String(q.endpoint || '');
     if (!/^https:\/\/[a-z0-9.-]+(\.google\.com|\.googleapis\.com|\.push\.apple\.com|\.mozilla\.com|\.mozaws\.net|\.windows\.com)\//i.test(ep) || ep.length > 1000) return json_({ ok: false, erreur: 'adresse' });
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -71,6 +77,54 @@ function retour_(q) {
   const t = v => { v = String(v || '').slice(0, 200); return /^[=+\-@]/.test(v) ? "'" + v : v; };   // pas de formule injectée
   sh.appendRow([new Date(), t(q.sujet), /^[=+\-@]/.test(texte) ? "'" + texte : texte, t(q.prenom), t(q.palette), t(q.appareil)]);
   return { ok: true };
+}
+
+/* ---------- lieux proposés (onglet « Lieux ») ----------
+ * Les testeurs proposent un lieu depuis l'app ; Sofiane peut aussi en ajouter à la main (nom, type, adresse, horaires).
+ * Rien n'est montré dans l'app tant que la case « validé » n'est pas cochée.
+ * L'app ne reçoit que : nom, type, horaires, position. Jamais les avis, les abonnés, ni qui a proposé le lieu.
+ */
+const LIEUX = 'Lieux';
+const TYPES = { parc: 'dog', 'parc à chiens': 'dog', dog: 'dog', balade: 'walk', walk: 'walk', 'parc ok chiens': 'walk', plage: 'walk', animalerie: 'food', food: 'food', 'vétérinaire': 'vet', veterinaire: 'vet', vet: 'vet' };
+function ongletLieux_() {
+  const ss = feuille_().getParent(); let sh = ss.getSheetByName(LIEUX);
+  if (!sh) {
+    sh = ss.insertSheet(LIEUX);
+    sh.appendRow(['date', 'nom', 'type (parc à chiens, balade, animalerie, vétérinaire)', 'adresse', 'horaires', 'latitude', 'longitude', 'proposé par', 'note', 'validé']);
+    sh.setFrozenRows(1); sh.getRange('J2:J2000').insertCheckboxes();
+  }
+  return sh;
+}
+function lieu_(q) {
+  const t = v => { v = String(v || '').trim().slice(0, 300); return /^[=+\-@]/.test(v) ? "'" + v : v; };
+  const nom = t(q.nom), type = String(q.type || ''), lat = +q.lat, lon = +q.lon;
+  if (!nom || !['dog', 'walk', 'food', 'vet'].includes(type)) return { ok: false, erreur: 'champs' };
+  const pos = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const sh = ongletLieux_(); if (sh.getLastRow() > 3000) return { ok: false, erreur: 'complet' };
+    const noms = { dog: 'parc à chiens', walk: 'balade', food: 'animalerie', vet: 'vétérinaire' };
+    sh.appendRow([new Date(), nom, noms[type], t(q.adresse), t(q.horaires), pos ? lat : '', pos ? lon : '', t(q.prenom).slice(0, 60), t(q.note), false]);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function lieuxValides_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('lieux'); if (hit) return JSON.parse(hit);
+  const sh = feuille_().getParent().getSheetByName(LIEUX); if (!sh) return [];
+  const rows = sh.getDataRange().getValues(), out = []; let geo = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i]; if (r[9] !== true && !/^(oui|ok|x|vrai|true)$/i.test(String(r[9]).trim())) continue;
+    let lat = +r[5], lon = +r[6];
+    if ((!r[5] || !r[6]) && r[3] && geo < 15) {   // lieu saisi à la main avec une adresse : on le place une fois (Base Adresse Nationale, IGN)
+      geo++;
+      try { const g = JSON.parse(UrlFetchApp.fetch('https://data.geopf.fr/geocodage/search?limit=1&q=' + encodeURIComponent(r[3]), { muteHttpExceptions: true }).getContentText());
+        const f = g.features && g.features[0]; if (f && f.properties.score > 0.5) { lon = f.geometry.coordinates[0]; lat = f.geometry.coordinates[1]; sh.getRange(i + 1, 6, 1, 2).setValues([[lat, lon]]); } } catch (e) { }
+    }
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !lat || !lon) continue;
+    out.push({ n: String(r[1]).slice(0, 120), t: TYPES[String(r[2]).toLowerCase().trim()] || 'walk', h: String(r[4] || '').slice(0, 200), a: String(r[3] || '').slice(0, 160), lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5 });
+  }
+  cache.put('lieux', JSON.stringify(out), 600);   // 10 minutes
+  return out;
 }
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
